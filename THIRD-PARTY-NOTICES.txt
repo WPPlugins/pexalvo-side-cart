@@ -1,0 +1,39 @@
+Pexalvo Side Cart — Third-Party Notices
+
+Copyright (C) 2026 pixelmedias.ca. Licensed under GPL-2.0-or-later.
+
+Bundled code and media
+----------------------
+
+No third-party JavaScript library, PHP library, font or photograph is bundled
+with Pexalvo Side Cart.
+
+The cart, bag, basket and arrow SVG paths included in the source are original
+project assets distributed under GPL-2.0-or-later with the plugin.
+
+The Pexalvo logo at assets/images/pexalvo-logo.jpg is project branding
+artwork supplied by pixelmedias.ca. Copyright (C) 2026 pixelmedias.ca. The
+image file is distributed under GPL-2.0-or-later as part of this plugin.
+
+The copyright licence covering the logo file does not grant permission to use
+the Pexalvo or Pexalvo Side Cart names as trademarks in a manner
+that suggests sponsorship, endorsement or affiliation with Pexalvo.
+
+Runtime dependencies and interoperability
+------------------------------------------
+
+* WordPress — GPL-2.0-or-later. Required runtime platform; not bundled.
+* WooCommerce — GPL-3.0-or-later. Required plugin; not bundled.
+* Divi 5 — required to configure all plugin settings through the native Visual Builder module; not bundled. The cart runs without Divi using default or previously saved settings.
+
+The loading indicator is referenced at runtime from WooCommerce's installed
+assets and is not copied into this distribution.
+
+Trademarks
+----------
+
+Pexalvo Side Cart is an independent product by pixelmedias.ca and is not affiliated
+with or endorsed by Automattic Inc. or Elegant Themes, Inc.
+
+WooCommerce and its associated designs are trademarks of Automattic Inc.
+Divi is a registered trademark of Elegant Themes, Inc.

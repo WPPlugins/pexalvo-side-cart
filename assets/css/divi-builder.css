@@ -1,0 +1,63 @@
+#pexalvo-root {
+  display: none !important;
+}
+
+.pexalvo_divi_woo_side_cart .pexalvo-shortcode-launcher {
+  align-items: center;
+  background: var(--pexalvo-launcher-bg, #e50914) !important;
+  border: 0;
+  border-radius: 0;
+  color: var(--pexalvo-launcher-fg, #fff) !important;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 14px;
+  height: var(--pexalvo-launcher-height, 95px) !important;
+  justify-content: center;
+  min-height: var(--pexalvo-launcher-height, 95px) !important;
+  min-width: var(--pexalvo-launcher-width, 158px) !important;
+  padding: 12px;
+  width: var(--pexalvo-launcher-width, 158px) !important;
+}
+
+.pexalvo_divi_woo_side_cart .pexalvo-shortcode-launcher:hover {
+  background: var(--pexalvo-launcher-hover, #c90812) !important;
+}
+
+.pexalvo_divi_woo_side_cart .pexalvo-launcher-icon {
+  display: inline-flex;
+  position: relative;
+}
+
+.pexalvo_divi_woo_side_cart .pexalvo-launcher-icon svg {
+  fill: none;
+  height: 28px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 28px;
+}
+
+.pexalvo_divi_woo_side_cart .pexalvo-count {
+  align-items: center;
+  background: var(--pexalvo-badge-bg, #fff) !important;
+  border-radius: 999px;
+  color: var(--pexalvo-badge-text, #e50914) !important;
+  display: inline-flex;
+  font-size: 10px;
+  height: 18px;
+  justify-content: center;
+  min-width: 18px;
+  position: absolute;
+  right: -9px;
+  top: -9px;
+}
+
+.pexalvo_divi_woo_side_cart .pexalvo-launcher-total {
+  color: inherit !important;
+  font-size: var(--pexalvo-launcher-font, 16px) !important;
+}
+
+.pexalvo_divi_woo_side_cart .pexalvo-launcher-total .woocommerce-Price-amount {
+  color: inherit !important;
+}

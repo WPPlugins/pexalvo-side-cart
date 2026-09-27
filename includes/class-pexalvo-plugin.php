@@ -1,0 +1,1043 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+final class PEXALVO_Plugin {
+    private static $instance = null;
+    private $option_key = 'pexalvo_settings';
+    private $syncing_gift = false;
+
+    public static function instance() {
+        if ( null === self::$instance ) {
+            self::$instance = new self();
+        }
+        return self::$instance;
+    }
+
+    private function __construct() {
+        $this->maybe_upgrade();
+        add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+        add_action( 'wp_footer', array( $this, 'render_cart' ), 40 );
+        add_filter( 'woocommerce_add_to_cart_fragments', array( $this, 'cart_fragments' ) );
+        add_shortcode( 'pexalvosidecart', array( $this, 'launcher_shortcode' ) );
+        add_action( 'admin_head-nav-menus.php', array( $this, 'register_nav_menu_meta_box' ) );
+        add_filter( 'walker_nav_menu_start_el', array( $this, 'render_nav_menu_launcher' ), 10, 4 );
+
+        add_action( 'wp_ajax_pexalvo_refresh', array( $this, 'ajax_refresh' ) );
+        add_action( 'wp_ajax_nopriv_pexalvo_refresh', array( $this, 'ajax_refresh' ) );
+        add_action( 'wp_ajax_pexalvo_update_qty', array( $this, 'ajax_update_qty' ) );
+        add_action( 'wp_ajax_nopriv_pexalvo_update_qty', array( $this, 'ajax_update_qty' ) );
+        add_action( 'wp_ajax_pexalvo_remove_item', array( $this, 'ajax_remove_item' ) );
+        add_action( 'wp_ajax_nopriv_pexalvo_remove_item', array( $this, 'ajax_remove_item' ) );
+        add_action( 'wp_ajax_pexalvo_apply_coupon', array( $this, 'ajax_apply_coupon' ) );
+        add_action( 'wp_ajax_nopriv_pexalvo_apply_coupon', array( $this, 'ajax_apply_coupon' ) );
+        add_action( 'wp_ajax_pexalvo_remove_coupon', array( $this, 'ajax_remove_coupon' ) );
+        add_action( 'wp_ajax_nopriv_pexalvo_remove_coupon', array( $this, 'ajax_remove_coupon' ) );
+        add_action( 'wp_ajax_pexalvo_add_recommendation', array( $this, 'ajax_add_recommendation' ) );
+        add_action( 'wp_ajax_nopriv_pexalvo_add_recommendation', array( $this, 'ajax_add_recommendation' ) );
+
+        add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'sync_gift' ), 20 );
+        add_action( 'woocommerce_before_calculate_totals', array( $this, 'sync_gift' ), 5 );
+        add_action( 'woocommerce_before_calculate_totals', array( $this, 'price_gift' ), 10 );
+
+        add_action( 'admin_menu', array( $this, 'admin_menu' ) );
+        add_action( 'admin_enqueue_scripts', array( $this, 'admin_assets' ) );
+        add_action( 'admin_init', array( $this, 'add_privacy_policy_content' ) );
+    }
+
+    private function maybe_upgrade() {
+        if ( PEXALVO_VERSION !== get_option( 'pexalvo_version' ) ) update_option( 'pexalvo_version', PEXALVO_VERSION );
+    }
+
+    private function sanitize_color_setting( $value, $allow_variable = true ) {
+        $value = trim( (string) $value );
+        if ( preg_match( '/^[0-9a-f]{3,8}$/i', $value ) ) $value = '#' . $value;
+        if ( preg_match( '/^#[0-9a-f]{4}$|^#[0-9a-f]{8}$/i', $value ) ) return $value;
+        $hex = sanitize_hex_color( $value );
+        if ( $hex ) return $hex;
+        if ( 'transparent' === strtolower( $value ) ) return 'transparent';
+
+        if ( preg_match( '/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+))?\s*\)$/i', $value, $matches ) ) {
+            if ( (int) $matches[1] > 255 || (int) $matches[2] > 255 || (int) $matches[3] > 255 ) return '';
+            if ( isset( $matches[4] ) && '' !== $matches[4] && (float) $matches[4] > 1 ) return '';
+            return $value;
+        }
+
+        // Preserve Divi references in settings, but never emit an opaque reference as CSS.
+        if ( $allow_variable && strlen( $value ) <= 4096
+            && 0 === strpos( $value, '$variable(' )
+            && ')$' === substr( $value, -2 )
+            && ! preg_match( '/[\x00-\x1F\x7F]/', $value ) ) {
+            return $value;
+        }
+
+        return '';
+    }
+
+    private function resolve_css_color( $value, $fallback ) {
+        $value = (string) $value;
+        $global_data_class = '\\ET\\Builder\\Packages\\GlobalData\\GlobalData';
+        if ( class_exists( $global_data_class ) && method_exists( $global_data_class, 'resolve_global_color_variable' ) ) {
+            $value = (string) $global_data_class::resolve_global_color_variable( $value );
+        }
+        // Divi may be absent or return the original, unresolved token. Only a
+        // concrete color is safe at this output boundary, including the fallback.
+        return $this->sanitize_color_setting( $value, false ) ?: $this->sanitize_color_setting( $fallback, false );
+    }
+
+    public function canonical_text_defaults() {
+        return array(
+            'title'                  => 'Your Cart',
+            'checkout_text'          => 'Proceed to checkout',
+            'view_cart_text'         => 'View cart',
+            'empty_text'             => 'Your cart is currently empty.',
+            'details_text'           => 'View details',
+            'coupon_title'           => 'Got a discount code?',
+            'coupon_placeholder'     => 'Enter discount code',
+            'coupon_button'          => 'Apply',
+            'recommendations_title'  => 'You might also like these items',
+            'recommendation_add'     => 'Add',
+            'recommendation_options' => 'Select options',
+            'shipping_label'         => 'Shipping',
+            'total_label'            => 'Total',
+            'discount_label'         => 'Discount',
+            'gift_label'             => 'Free gift',
+            'free_label'             => 'Free',
+            'continue_text'          => 'Continue shopping',
+            'shipping_remaining'     => 'You are {amount} away from free shipping.',
+            'shipping_unlocked'      => 'You unlocked free shipping!',
+        );
+    }
+
+    public function localized_text_defaults() {
+        return array(
+            'title'                  => __( 'Your Cart', 'pexalvo-side-cart' ),
+            'checkout_text'          => __( 'Proceed to checkout', 'pexalvo-side-cart' ),
+            'view_cart_text'         => __( 'View cart', 'pexalvo-side-cart' ),
+            'empty_text'             => __( 'Your cart is currently empty.', 'pexalvo-side-cart' ),
+            'details_text'           => __( 'View details', 'pexalvo-side-cart' ),
+            'coupon_title'           => __( 'Got a discount code?', 'pexalvo-side-cart' ),
+            'coupon_placeholder'     => __( 'Enter discount code', 'pexalvo-side-cart' ),
+            'coupon_button'          => __( 'Apply', 'pexalvo-side-cart' ),
+            'recommendations_title'  => __( 'You might also like these items', 'pexalvo-side-cart' ),
+            'recommendation_add'     => __( 'Add', 'pexalvo-side-cart' ),
+            'recommendation_options' => __( 'Select options', 'pexalvo-side-cart' ),
+            'shipping_label'         => __( 'Shipping', 'pexalvo-side-cart' ),
+            'total_label'            => __( 'Total', 'pexalvo-side-cart' ),
+            'discount_label'         => __( 'Discount', 'pexalvo-side-cart' ),
+            'gift_label'             => __( 'Free gift', 'pexalvo-side-cart' ),
+            'free_label'             => __( 'Free', 'pexalvo-side-cart' ),
+            'continue_text'          => __( 'Continue shopping', 'pexalvo-side-cart' ),
+            'shipping_remaining'     => __( 'You are {amount} away from free shipping.', 'pexalvo-side-cart' ),
+            'shipping_unlocked'      => __( 'You unlocked free shipping!', 'pexalvo-side-cart' ),
+        );
+    }
+
+    private function legacy_french_text_defaults() {
+        return array(
+            'title'                  => 'Votre panier',
+            'checkout_text'          => 'Passer à la caisse',
+            'view_cart_text'         => 'Voir le panier',
+            'empty_text'             => 'Votre panier est actuellement vide.',
+            'details_text'           => 'Voir les détails',
+            'coupon_title'           => 'Vous avez un code promo ?',
+            'coupon_placeholder'     => 'Saisir le code promo',
+            'coupon_button'          => 'Appliquer',
+            'recommendations_title'  => 'Vous aimerez peut-être aussi ces articles',
+            'recommendation_add'     => 'Ajouter',
+            'recommendation_options' => 'Choisir les options',
+            'shipping_label'         => 'Livraison',
+            'total_label'            => 'Total',
+            'discount_label'         => 'Réduction',
+            'gift_label'             => 'Cadeau gratuit',
+            'free_label'             => 'Gratuit',
+            'continue_text'          => 'Continuer mes achats',
+            'shipping_remaining'     => 'Plus que {amount} avant la livraison gratuite.',
+            'shipping_unlocked'      => 'Vous avez débloqué la livraison gratuite !',
+        );
+    }
+
+    private function is_default_text_value( $key, $value, $include_localized = false ) {
+        $canonical = $this->canonical_text_defaults();
+        $legacy_french = $this->legacy_french_text_defaults();
+        $known = array_filter(
+            array(
+                isset( $canonical[ $key ] ) ? $canonical[ $key ] : null,
+                isset( $legacy_french[ $key ] ) ? $legacy_french[ $key ] : null,
+            ),
+            static function( $candidate ) { return null !== $candidate; }
+        );
+        if ( $include_localized ) {
+            $localized = $this->localized_text_defaults();
+            if ( isset( $localized[ $key ] ) ) {
+                $known[] = $localized[ $key ];
+            }
+        }
+        return in_array( (string) $value, $known, true );
+    }
+
+    public function defaults() {
+        return array_merge( array(
+            'enabled'                => 'yes',
+            'auto_open'              => 'yes',
+            'show_floating_button'   => 'yes',
+            'show_coupon'            => 'yes',
+            'show_shipping_progress' => 'yes',
+            'shipping_threshold'     => '100',
+            'show_cross_sells'       => 'yes',
+            'cross_sell_limit'       => '3',
+            'ajax_recommendations'   => 'yes',
+            'gift_enabled'           => 'no',
+            'gift_product_id'        => '0',
+            'gift_threshold'         => '100',
+            'debug_enabled'          => 'no',
+            'position'               => 'right',
+            'position_tablet'        => '',
+            'position_mobile'        => '',
+            'width'                  => '620',
+            'accent_color'           => '#111111',
+            'launcher_background'    => '#e50914',
+            'launcher_hover'         => '#c90812',
+            'launcher_foreground'    => '#ffffff',
+            'launcher_badge_bg'      => '#ffffff',
+            'launcher_badge_text'    => '#e50914',
+            'launcher_icon'          => 'cart',
+            'launcher_icon_tablet'   => '',
+            'launcher_icon_mobile'   => '',
+            'launcher_width'         => '158',
+            'launcher_height'        => '95',
+            'launcher_width_tablet'  => '',
+            'launcher_height_tablet' => '',
+            'launcher_width_mobile'  => '',
+            'launcher_height_mobile' => '',
+            'launcher_font_desktop'  => '16',
+            'launcher_font_tablet'   => '',
+            'launcher_font_mobile'   => '',
+            'floating_background'    => '#000000',
+            'floating_hover'         => '#1a1a1a',
+            'floating_foreground'    => '#ffffff',
+            'floating_badge_bg'      => '#e51b2a',
+            'floating_badge_text'    => '#ffffff',
+            'floating_icon'          => 'cart',
+            'floating_icon_tablet'   => '',
+            'floating_icon_mobile'   => '',
+            'floating_icon_size'     => '25',
+            'floating_icon_size_tablet' => '',
+            'floating_icon_size_mobile' => '',
+            'floating_size'          => '74',
+            'cross_border_color'     => '#7652ff',
+            'cross_dot_color'        => '#a995ff',
+            'cross_dot_active_color' => '#7652ff',
+            'coupon_notice_success_bg'   => '#effaf2',
+            'coupon_notice_success_text' => '#166534',
+            'coupon_notice_error_bg'     => '#fff0f0',
+            'coupon_notice_error_text'   => '#991b1b',
+            'coupon_notice_font'         => 'Default',
+            'coupon_notice_font_size'    => '16',
+            'width_tablet'                     => '',
+            'width_mobile'                     => '',
+            'accent_color_tablet'              => '',
+            'accent_color_mobile'              => '',
+            'launcher_background_tablet'       => '',
+            'launcher_background_mobile'       => '',
+            'launcher_hover_tablet'            => '',
+            'launcher_hover_mobile'            => '',
+            'launcher_foreground_tablet'       => '',
+            'launcher_foreground_mobile'       => '',
+            'launcher_badge_bg_tablet'         => '',
+            'launcher_badge_bg_mobile'         => '',
+            'launcher_badge_text_tablet'       => '',
+            'launcher_badge_text_mobile'       => '',
+            'floating_background_tablet'       => '',
+            'floating_background_mobile'       => '',
+            'floating_hover_tablet'            => '',
+            'floating_hover_mobile'            => '',
+            'floating_foreground_tablet'       => '',
+            'floating_foreground_mobile'       => '',
+            'floating_badge_bg_tablet'         => '',
+            'floating_badge_bg_mobile'         => '',
+            'floating_badge_text_tablet'       => '',
+            'floating_badge_text_mobile'       => '',
+            'floating_size_tablet'             => '',
+            'floating_size_mobile'             => '',
+            'cross_border_color_tablet'        => '',
+            'cross_border_color_mobile'        => '',
+            'cross_dot_color_tablet'           => '',
+            'cross_dot_color_mobile'           => '',
+            'cross_dot_active_color_tablet'    => '',
+            'cross_dot_active_color_mobile'    => '',
+            'coupon_notice_success_bg_tablet'   => '',
+            'coupon_notice_success_bg_mobile'   => '',
+            'coupon_notice_success_text_tablet' => '',
+            'coupon_notice_success_text_mobile' => '',
+            'coupon_notice_error_bg_tablet'     => '',
+            'coupon_notice_error_bg_mobile'     => '',
+            'coupon_notice_error_text_tablet'   => '',
+            'coupon_notice_error_text_mobile'   => '',
+            'coupon_notice_font_size_tablet'    => '',
+            'coupon_notice_font_size_mobile'    => '',
+        ), $this->canonical_text_defaults() );
+    }
+
+    public function settings() {
+        $saved = (array) get_option( $this->option_key, array() );
+        $defaults = array_merge( $this->defaults(), $this->localized_text_defaults() );
+        return wp_parse_args( $saved, $defaults );
+    }
+
+    public function enqueue_assets() {
+        $settings = $this->settings();
+        if ( 'yes' !== $settings['enabled'] ) {
+            return;
+        }
+
+        wp_enqueue_style( 'pexalvo-frontend', PEXALVO_URL . 'assets/css/frontend.css', array(), PEXALVO_VERSION );
+        wp_enqueue_script( 'pexalvo-blocks-adapter', PEXALVO_URL . 'assets/js/blocks-cart-adapter.js', array(), PEXALVO_VERSION, true );
+        wp_enqueue_script( 'pexalvo-frontend', PEXALVO_URL . 'assets/js/frontend.js', array( 'jquery', 'pexalvo-blocks-adapter' ), PEXALVO_VERSION, true );
+
+        wp_localize_script( 'pexalvo-frontend', 'PEXALVO', array(
+            'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+            'fragmentsUrl' => WC_AJAX::get_endpoint( 'get_refreshed_fragments' ),
+            'nonce'        => wp_create_nonce( 'pexalvo_cart_action' ),
+            'autoOpen'     => 'yes' === $settings['auto_open'],
+            'currency'     => get_woocommerce_currency(),
+            'i18n'         => array(
+                'error'           => __( 'Something went wrong. Please try again.', 'pexalvo-side-cart' ),
+                'working'         => __( 'Updating…', 'pexalvo-side-cart' ),
+                'networkError'    => __( 'Network error. Check your connection and try again.', 'pexalvo-side-cart' ),
+                'sessionExpired'  => __( 'Your cart session has expired. Reload the page and try again.', 'pexalvo-side-cart' ),
+                'cartUnavailable' => __( 'The cart session is unavailable. Reload the page and try again.', 'pexalvo-side-cart' ),
+                'cartUpdated'     => __( 'Cart updated.', 'pexalvo-side-cart' ),
+            ),
+        ) );
+
+        $width = max( 300, min( 700, absint( $settings['width'] ) ) );
+        $accent = $this->resolve_css_color( $settings['accent_color'], '#111111' );
+        $responsive_value = static function ( $key, $device ) use ( $settings ) {
+            $responsive_key = 'launcher_font_desktop' === $key
+                ? 'launcher_font_' . $device
+                : $key . '_' . $device;
+            return isset( $settings[ $responsive_key ] ) && '' !== (string) $settings[ $responsive_key ]
+                ? $settings[ $responsive_key ]
+                : $settings[ $key ];
+        };
+        $responsive_color = function ( $key, $device, $fallback ) use ( $responsive_value ) {
+            return $this->resolve_css_color( $responsive_value( $key, $device ), $fallback );
+        };
+        $responsive_number = static function ( $key, $device, $minimum, $maximum ) use ( $responsive_value ) {
+            return max( $minimum, min( $maximum, absint( $responsive_value( $key, $device ) ) ) );
+        };
+        $launcher_bg = $this->resolve_css_color( $settings['launcher_background'], '#e50914' );
+        $launcher_hover = $this->resolve_css_color( $settings['launcher_hover'], '#c90812' );
+        $launcher_fg = $this->resolve_css_color( $settings['launcher_foreground'], '#ffffff' );
+        $badge_bg = $this->resolve_css_color( $settings['launcher_badge_bg'], '#ffffff' );
+        $badge_text = $this->resolve_css_color( $settings['launcher_badge_text'], '#e50914' );
+        $launcher_width = max( 44, min( 320, absint( $settings['launcher_width'] ) ) );
+        $launcher_height = max( 36, min( 180, absint( $settings['launcher_height'] ) ) );
+        $launcher_width_tablet = $responsive_number( 'launcher_width', 'tablet', 44, 320 );
+        $launcher_height_tablet = $responsive_number( 'launcher_height', 'tablet', 36, 180 );
+        $launcher_width_mobile = $responsive_number( 'launcher_width', 'mobile', 44, 320 );
+        $launcher_height_mobile = $responsive_number( 'launcher_height', 'mobile', 36, 180 );
+        $launcher_font_desktop = max( 8, min( 72, absint( $settings['launcher_font_desktop'] ) ) );
+        $launcher_font_tablet = $responsive_number( 'launcher_font_desktop', 'tablet', 8, 72 );
+        $launcher_font_mobile = $responsive_number( 'launcher_font_desktop', 'mobile', 8, 72 );
+        $floating_bg = $this->resolve_css_color( $settings['floating_background'], '#000000' );
+        $floating_hover = $this->resolve_css_color( $settings['floating_hover'], '#1a1a1a' );
+        $floating_fg = $this->resolve_css_color( $settings['floating_foreground'], '#ffffff' );
+        $floating_badge_bg = $this->resolve_css_color( $settings['floating_badge_bg'], '#e51b2a' );
+        $floating_badge_text = $this->resolve_css_color( $settings['floating_badge_text'], '#ffffff' );
+        $floating_icon_size = max( 12, min( 100, absint( $settings['floating_icon_size'] ) ) );
+        $floating_size = max( 48, min( 140, absint( $settings['floating_size'] ) ) );
+        $cross_border = $this->resolve_css_color( $settings['cross_border_color'], '#7652ff' );
+        $cross_dot = $this->resolve_css_color( $settings['cross_dot_color'], '#a995ff' );
+        $cross_dot_active = $this->resolve_css_color( $settings['cross_dot_active_color'], '#7652ff' );
+        $coupon_notice_success_bg = $this->resolve_css_color( $settings['coupon_notice_success_bg'], '#effaf2' );
+        $coupon_notice_success_text = $this->resolve_css_color( $settings['coupon_notice_success_text'], '#166534' );
+        $coupon_notice_error_bg = $this->resolve_css_color( $settings['coupon_notice_error_bg'], '#fff0f0' );
+        $coupon_notice_error_text = $this->resolve_css_color( $settings['coupon_notice_error_text'], '#991b1b' );
+        $coupon_notice_font = sanitize_text_field( $settings['coupon_notice_font'] );
+        $coupon_notice_font_name = strtok( $coupon_notice_font, '|' );
+        $coupon_notice_font_name = false === $coupon_notice_font_name ? '' : trim( $coupon_notice_font_name );
+        if ( '' !== $coupon_notice_font_name && 'Default' !== $coupon_notice_font_name && function_exists( 'et_builder_enqueue_font' ) ) {
+            et_builder_enqueue_font( $coupon_notice_font_name );
+        }
+        $coupon_notice_font_css = '' === $coupon_notice_font_name || 'Default' === $coupon_notice_font_name
+            ? 'inherit'
+            : '"' . str_replace( array( '\\', '"' ), array( '\\\\', '\\"' ), $coupon_notice_font_name ) . '"';
+        $coupon_notice_font_size = max( 8, min( 72, absint( $settings['coupon_notice_font_size'] ) ) );
+        $inline = ':root{--pexalvo-width:' . $width . 'px;--pexalvo-accent:' . $accent . ';--pexalvo-launcher-bg:' . $launcher_bg . ';--pexalvo-launcher-hover:' . $launcher_hover . ';--pexalvo-launcher-fg:' . $launcher_fg . ';--pexalvo-badge-bg:' . $badge_bg . ';--pexalvo-badge-text:' . $badge_text . ';--pexalvo-launcher-width:' . $launcher_width . 'px;--pexalvo-launcher-height:' . $launcher_height . 'px;--pexalvo-launcher-width-tablet:' . $launcher_width_tablet . 'px;--pexalvo-launcher-height-tablet:' . $launcher_height_tablet . 'px;--pexalvo-launcher-width-mobile:' . $launcher_width_mobile . 'px;--pexalvo-launcher-height-mobile:' . $launcher_height_mobile . 'px;--pexalvo-launcher-font:' . $launcher_font_desktop . 'px;--pexalvo-launcher-font-tablet:' . $launcher_font_tablet . 'px;--pexalvo-launcher-font-mobile:' . $launcher_font_mobile . 'px;--pexalvo-floating-bg:' . $floating_bg . ';--pexalvo-floating-hover:' . $floating_hover . ';--pexalvo-floating-fg:' . $floating_fg . ';--pexalvo-floating-badge-bg:' . $floating_badge_bg . ';--pexalvo-floating-badge-text:' . $floating_badge_text . ';--pexalvo-floating-icon-size:' . $floating_icon_size . 'px;--pexalvo-floating-size:' . $floating_size . 'px;--pexalvo-cross-border:' . $cross_border . ';--pexalvo-cross-dot:' . $cross_dot . ';--pexalvo-cross-dot-active:' . $cross_dot_active . ';--pexalvo-coupon-success-bg:' . $coupon_notice_success_bg . ';--pexalvo-coupon-success-text:' . $coupon_notice_success_text . ';--pexalvo-coupon-error-bg:' . $coupon_notice_error_bg . ';--pexalvo-coupon-error-text:' . $coupon_notice_error_text . ';}'
+            . 'li.pexalvo-menu-launcher-item{align-items:center!important;}';
+        $inline .= ':root{--pexalvo-coupon-font-family:' . $coupon_notice_font_css . ';--pexalvo-coupon-font-size:' . $coupon_notice_font_size . 'px;}';
+        foreach ( array( 'tablet' => 980, 'mobile' => 767 ) as $device => $breakpoint ) {
+            $device_launcher_bg = $responsive_color( 'launcher_background', $device, $launcher_bg );
+            $device_launcher_hover = $responsive_color( 'launcher_hover', $device, $launcher_hover );
+            $inline .= '@media(max-width:' . $breakpoint . 'px){:root{'
+                . '--pexalvo-width:' . $responsive_number( 'width', $device, 300, 700 ) . 'px;'
+                . '--pexalvo-accent:' . $responsive_color( 'accent_color', $device, $accent ) . ';'
+                . '--pexalvo-launcher-bg:' . $device_launcher_bg . ';'
+                . '--pexalvo-launcher-hover:' . $device_launcher_hover . ';'
+                . '--pexalvo-launcher-fg:' . $responsive_color( 'launcher_foreground', $device, $launcher_fg ) . ';'
+                . '--pexalvo-badge-bg:' . $responsive_color( 'launcher_badge_bg', $device, $badge_bg ) . ';'
+                . '--pexalvo-badge-text:' . $responsive_color( 'launcher_badge_text', $device, $badge_text ) . ';'
+                . '--pexalvo-floating-bg:' . $responsive_color( 'floating_background', $device, $floating_bg ) . ';'
+                . '--pexalvo-floating-hover:' . $responsive_color( 'floating_hover', $device, $floating_hover ) . ';'
+                . '--pexalvo-floating-fg:' . $responsive_color( 'floating_foreground', $device, $floating_fg ) . ';'
+                . '--pexalvo-floating-badge-bg:' . $responsive_color( 'floating_badge_bg', $device, $floating_badge_bg ) . ';'
+                . '--pexalvo-floating-badge-text:' . $responsive_color( 'floating_badge_text', $device, $floating_badge_text ) . ';'
+                . '--pexalvo-floating-icon-size:' . $responsive_number( 'floating_icon_size', $device, 12, 100 ) . 'px;'
+                . '--pexalvo-floating-size:' . $responsive_number( 'floating_size', $device, 48, 140 ) . 'px;'
+                . '--pexalvo-cross-border:' . $responsive_color( 'cross_border_color', $device, $cross_border ) . ';'
+                . '--pexalvo-cross-dot:' . $responsive_color( 'cross_dot_color', $device, $cross_dot ) . ';'
+                . '--pexalvo-cross-dot-active:' . $responsive_color( 'cross_dot_active_color', $device, $cross_dot_active ) . ';'
+                . '--pexalvo-coupon-success-bg:' . $responsive_color( 'coupon_notice_success_bg', $device, $coupon_notice_success_bg ) . ';'
+                . '--pexalvo-coupon-success-text:' . $responsive_color( 'coupon_notice_success_text', $device, $coupon_notice_success_text ) . ';'
+                . '--pexalvo-coupon-error-bg:' . $responsive_color( 'coupon_notice_error_bg', $device, $coupon_notice_error_bg ) . ';'
+                . '--pexalvo-coupon-error-text:' . $responsive_color( 'coupon_notice_error_text', $device, $coupon_notice_error_text ) . ';'
+                . '--pexalvo-coupon-font-size:' . $responsive_number( 'coupon_notice_font_size', $device, 8, 72 ) . 'px;'
+                . '}}';
+        }
+        wp_add_inline_style( 'pexalvo-frontend', $inline );
+    }
+
+    public function render_cart() {
+        $pexalvo_settings = $this->settings();
+        if ( 'yes' !== $pexalvo_settings['enabled'] || is_admin() ) {
+            return;
+        }
+        include PEXALVO_PATH . 'templates/side-cart.php';
+    }
+
+    private function launcher_subtotal_html() {
+        $cart = WC()->cart;
+        return ! $cart || $cart->is_empty()
+            ? wc_price( 0 )
+            : $cart->get_cart_subtotal();
+    }
+
+    public function cart_fragments( $fragments ) {
+        ob_start();
+        echo '<span class="pexalvo-count">' . esc_html( WC()->cart ? WC()->cart->get_cart_contents_count() : 0 ) . '</span>';
+        $fragments['span.pexalvo-count'] = ob_get_clean();
+        $fragments['span.pexalvo-launcher-total'] = '<span class="pexalvo-launcher-total">' . wp_kses_post( $this->launcher_subtotal_html() ) . '</span>';
+        // Read through WooCommerce's uncached session endpoint when a page nonce has expired.
+        $fragments['span.pexalvo-cart-nonce'] = '<span class="pexalvo-cart-nonce" data-nonce="' . esc_attr( wp_create_nonce( 'pexalvo_cart_action' ) ) . '" hidden></span>';
+        return $fragments;
+    }
+
+    public function launcher_icon( $icon = '' ) {
+        $icon = $icon ?: $this->settings()['launcher_icon'];
+        $icons = array(
+            'cart'   => '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 4.5h4l2.6 15.2h15.2l3.2-10.4H8.1M12 26a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm14 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/></svg>',
+            'bag'    => '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 11h18l-1.4 17H8.4L7 11Zm5 1V8a4 4 0 0 1 8 0v4"/></svg>',
+            'basket' => '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13h24l-3 15H7L4 13Zm7-8-4 9m14-9 4 9M10 18v5m6-5v5m6-5v5"/></svg>',
+        );
+        return isset( $icons[ $icon ] ) ? $icons[ $icon ] : $icons['cart'];
+    }
+
+    public function responsive_icon( $setting_key ) {
+        $settings = $this->settings();
+        $desktop = isset( $settings[ $setting_key ] ) ? $settings[ $setting_key ] : 'cart';
+        $tablet = ! empty( $settings[ $setting_key . '_tablet' ] ) ? $settings[ $setting_key . '_tablet' ] : $desktop;
+        $mobile = ! empty( $settings[ $setting_key . '_mobile' ] ) ? $settings[ $setting_key . '_mobile' ] : $desktop;
+
+        return '<span class="pexalvo-device-icon pexalvo-device-icon-desktop">' . $this->launcher_icon( $desktop ) . '</span>'
+            . '<span class="pexalvo-device-icon pexalvo-device-icon-tablet">' . $this->launcher_icon( $tablet ) . '</span>'
+            . '<span class="pexalvo-device-icon pexalvo-device-icon-mobile">' . $this->launcher_icon( $mobile ) . '</span>';
+    }
+
+    public function launcher_shortcode( $atts = array(), $content = null, $shortcode = 'pexalvosidecart' ) {
+        $settings = $this->settings();
+        if ( 'yes' !== $settings['enabled'] ) return '';
+        $atts = shortcode_atts( array(
+            'label' => '',
+            'icon'  => '',
+            'class' => '',
+        ), $atts, 'pexalvosidecart' );
+        $custom_classes = array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', (string) $atts['class'] ) ) );
+        $class = implode( ' ', array_merge( array( 'pexalvo-shortcode-launcher' ), $custom_classes ) );
+        $count = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
+        ob_start();
+        ?>
+        <button type="button" class="<?php echo esc_attr( $class ); ?>" data-pexalvo-open aria-haspopup="dialog" aria-controls="pexalvo-dialog" aria-label="<?php esc_attr_e( 'Open cart', 'pexalvo-side-cart' ); ?>">
+            <span class="pexalvo-launcher-icon"><?php echo '' !== $atts['icon'] ? $this->launcher_icon( sanitize_key( $atts['icon'] ) ) : $this->responsive_icon( 'launcher_icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="pexalvo-count"><?php echo esc_html( $count ); ?></span></span>
+            <?php if ( '' !== $atts['label'] ) : ?><span class="pexalvo-launcher-label"><?php echo esc_html( $atts['label'] ); ?></span><?php endif; ?>
+            <span class="pexalvo-launcher-total"><?php echo wp_kses_post( $this->launcher_subtotal_html() ); ?></span>
+        </button>
+        <?php
+        return ob_get_clean();
+    }
+
+    /**
+     * Adds the Pexalvo Side Cart launcher to the native WordPress menu editor.
+     */
+    public function register_nav_menu_meta_box() {
+        if ( ! current_user_can( 'edit_theme_options' ) ) {
+            return;
+        }
+
+        add_meta_box(
+            'add-pexalvo-menu-launcher',
+            __( 'Pexalvo Side Cart', 'pexalvo-side-cart' ),
+            array( $this, 'nav_menu_meta_box' ),
+            'nav-menus',
+            'side',
+            'default'
+        );
+    }
+
+    /**
+     * Renders a standard add-to-menu panel for the launcher.
+     */
+    public function nav_menu_meta_box() {
+        $item_id = -1;
+        ?>
+        <div id="posttype-pexalvo-menu-launcher" class="posttypediv">
+            <div id="tabs-panel-pexalvo-menu-launcher" class="tabs-panel tabs-panel-active">
+                <ul id="pexalvo-menu-launcher-checklist" class="categorychecklist form-no-clear">
+                    <li>
+                        <label class="menu-item-title">
+                            <input type="checkbox" class="menu-item-checkbox" name="menu-item[<?php echo esc_attr( $item_id ); ?>][menu-item-object-id]" value="<?php echo esc_attr( $item_id ); ?>">
+                            <?php esc_html_e( 'Pexalvo Side Cart launcher', 'pexalvo-side-cart' ); ?>
+                        </label>
+                        <input type="hidden" class="menu-item-type" name="menu-item[<?php echo esc_attr( $item_id ); ?>][menu-item-type]" value="custom">
+                        <input type="hidden" class="menu-item-title" name="menu-item[<?php echo esc_attr( $item_id ); ?>][menu-item-title]" value="<?php echo esc_attr__( 'Pexalvo Side Cart', 'pexalvo-side-cart' ); ?>">
+                        <input type="hidden" class="menu-item-url" name="menu-item[<?php echo esc_attr( $item_id ); ?>][menu-item-url]" value="#pexalvo-cart">
+                        <input type="hidden" class="menu-item-classes" name="menu-item[<?php echo esc_attr( $item_id ); ?>][menu-item-classes]" value="pexalvo-menu-launcher-item">
+                    </li>
+                </ul>
+            </div>
+            <p class="button-controls wp-clearfix">
+                <span class="add-to-menu">
+                    <input type="submit" class="button-secondary submit-add-to-menu right" value="<?php echo esc_attr__( 'Add to menu', 'pexalvo-side-cart' ); ?>" name="add-post-type-menu-item" id="submit-posttype-pexalvo-menu-launcher">
+                    <span class="spinner"></span>
+                </span>
+            </p>
+        </div>
+        <?php
+    }
+
+    /**
+     * Replaces only the dedicated menu item with the existing launcher markup.
+     *
+     * @param string   $item_output Menu item HTML.
+     * @param WP_Post  $item        Menu item object.
+     * @param int      $depth       Menu depth.
+     * @param stdClass $args        Menu arguments.
+     * @return string
+     */
+    public function render_nav_menu_launcher( $item_output, $item, $depth, $args ) {
+        $classes = isset( $item->classes ) ? (array) $item->classes : array();
+        if ( ! in_array( 'pexalvo-menu-launcher-item', $classes, true ) ) {
+            return $item_output;
+        }
+
+        $launcher = $this->launcher_shortcode();
+        if ( '' === $launcher ) {
+            return '';
+        }
+
+        $before = isset( $args->before ) ? $args->before : '';
+        $after  = isset( $args->after ) ? $args->after : '';
+
+        return $before . $launcher . $after;
+    }
+
+    private function prepare_cart_ajax() {
+        if ( ! WC()->cart ) {
+            wc_load_cart();
+        }
+        if ( ! WC()->cart ) {
+            wp_send_json_error( array( 'message' => __( 'Cart session is unavailable.', 'pexalvo-side-cart' ) ), 409 );
+        }
+    }
+
+    private function debug_log( $event, $context = array() ) {
+        if ( 'yes' !== $this->settings()['debug_enabled'] || ! function_exists( 'wc_get_logger' ) ) return;
+        $allowed = array_flip( array( 'product_id', 'variation_id', 'result', 'reason' ) );
+        $safe = array_intersect_key( (array) $context, $allowed );
+        wc_get_logger()->debug( sanitize_key( $event ) . ' ' . wp_json_encode( $safe ), array( 'source' => 'pexalvo-side-cart' ) );
+    }
+
+    private function send_cart_response( $message = '' ) {
+        WC()->cart->calculate_totals();
+        wp_send_json_success( array(
+            'html'    => $this->get_cart_content_html(),
+            'count'   => WC()->cart->get_cart_contents_count(),
+            'total'   => wp_kses_post( $this->launcher_subtotal_html() ),
+            'message' => wp_kses_post( $message ),
+            'nonce'   => wp_create_nonce( 'pexalvo_cart_action' ),
+        ) );
+    }
+
+    public function ajax_refresh() {
+        check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
+        $this->prepare_cart_ajax();
+        $this->send_cart_response();
+    }
+
+    public function ajax_update_qty() {
+        check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
+        $this->prepare_cart_ajax();
+        $cart_key = isset( $_POST['cart_key'] ) ? wc_clean( sanitize_text_field( wp_unslash( $_POST['cart_key'] ) ) ) : '';
+        $raw_qty = isset( $_POST['qty'] ) && is_scalar( $_POST['qty'] ) ? sanitize_text_field( wp_unslash( $_POST['qty'] ) ) : '';
+        if ( ! is_numeric( $raw_qty ) || ! is_finite( (float) $raw_qty ) || (float) $raw_qty < 0 || (float) $raw_qty > 9999 ) {
+            wp_send_json_error( array( 'message' => __( 'Invalid quantity.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        $qty = wc_stock_amount( $raw_qty );
+
+        $item = $cart_key ? WC()->cart->get_cart_item( $cart_key ) : array();
+        if ( ! $cart_key || ! $item ) {
+            wp_send_json_error( array( 'message' => __( 'Invalid cart item.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        if ( ! empty( $item['pexalvo_gift'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'Gift quantity cannot be changed.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        // Only an explicit numeric zero may remove an item; conversion must not do so.
+        if ( $qty < 0 || $qty > 9999 || ( 0.0 === (float) $qty && ! preg_match( '/^[+-]?0*(?:\.0*)?(?:e[+-]?\d+)?$/i', $raw_qty ) ) ) {
+            wp_send_json_error( array( 'message' => __( 'Invalid quantity.', 'pexalvo-side-cart' ) ), 400 );
+        }
+
+        $product = isset( $item['data'] ) && is_a( $item['data'], 'WC_Product' ) ? $item['data'] : null;
+        if ( ! $product || ! $product->exists() ) {
+            wp_send_json_error( array( 'message' => __( 'Product is unavailable.', 'pexalvo-side-cart' ) ), 400 );
+        }
+
+        // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Official WooCommerce filter.
+        $quantity_args = apply_filters(
+            'woocommerce_quantity_input_args',
+            array(
+                'input_value' => $qty,
+                'min_value'   => $product->get_min_purchase_quantity(),
+                'max_value'   => $product->get_max_purchase_quantity(),
+                'step'        => 1,
+            ),
+            $product
+        );
+        // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+        $minimum = max( 0, (float) $quantity_args['min_value'] );
+        $maximum = (float) $quantity_args['max_value'];
+        $step = max( 0.0001, (float) $quantity_args['step'] );
+
+        if ( $qty > 0 && ( $qty < $minimum || ( $maximum > 0 && $qty > $maximum ) ) ) {
+            wp_send_json_error( array( 'message' => __( 'The requested quantity is outside the allowed limits.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        if ( $qty > 0 && abs( ( ( $qty - $minimum ) / $step ) - round( ( $qty - $minimum ) / $step ) ) > 0.00001 ) {
+            wp_send_json_error( array( 'message' => __( 'The requested quantity does not use the allowed increment.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        if ( $product->is_sold_individually() && $qty > 1 ) {
+            wp_send_json_error( array( 'message' => __( 'This product can only be purchased individually.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        $stock_quantities = WC()->cart->get_cart_item_quantities();
+        $stock_id = $product->get_stock_managed_by_id();
+        $required_stock = max( 0, (float) ( $stock_quantities[ $stock_id ] ?? 0 ) - (float) $item['quantity'] ) + $qty;
+        if ( $qty > 0 && ! $product->backorders_allowed() && ! $product->has_enough_stock( $required_stock ) ) {
+            wp_send_json_error( array( 'message' => __( 'The requested quantity is not available.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Official WooCommerce filter.
+        if ( ! apply_filters( 'woocommerce_update_cart_validation', true, $cart_key, $item, $qty ) ) {
+            wp_send_json_error( array( 'message' => __( 'WooCommerce rejected this quantity.', 'pexalvo-side-cart' ) ), 400 );
+        }
+
+        $ok = WC()->cart->set_quantity( $cart_key, $qty, true );
+        if ( false === $ok ) {
+            wp_send_json_error( array( 'message' => __( 'Unable to update quantity.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        $this->send_cart_response( __( 'Cart updated.', 'pexalvo-side-cart' ) );
+    }
+
+    public function ajax_remove_item() {
+        check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
+        $this->prepare_cart_ajax();
+        $cart_key = isset( $_POST['cart_key'] ) ? wc_clean( sanitize_text_field( wp_unslash( $_POST['cart_key'] ) ) ) : '';
+        $item = $cart_key ? WC()->cart->get_cart_item( $cart_key ) : array();
+        if ( ! $cart_key || ! $item ) {
+            wp_send_json_error( array( 'message' => __( 'Invalid cart item.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        if ( ! empty( $item['pexalvo_gift'] ) ) {
+            wp_send_json_error( array( 'message' => __( 'The automatic gift cannot be removed.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        if ( ! WC()->cart->remove_cart_item( $cart_key ) ) {
+            wp_send_json_error( array( 'message' => __( 'Unable to remove item.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        $this->send_cart_response( __( 'Item removed.', 'pexalvo-side-cart' ) );
+    }
+
+    public function ajax_apply_coupon() {
+        check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
+        $this->prepare_cart_ajax();
+        $coupon = isset( $_POST['coupon'] ) ? wc_format_coupon_code( sanitize_text_field( wp_unslash( $_POST['coupon'] ) ) ) : '';
+        if ( '' === $coupon || strlen( $coupon ) > 100 ) {
+            wp_send_json_error( array( 'message' => __( 'Enter a valid coupon code.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        $existing_notices = wc_get_notices();
+        wc_clear_notices();
+        $applied = WC()->cart->apply_coupon( $coupon );
+        $message = $this->collect_wc_notices();
+        wc_set_notices( $existing_notices );
+        if ( ! $applied ) {
+            wp_send_json_error( array( 'message' => wp_kses_post( $message ?: __( 'Coupon could not be applied.', 'pexalvo-side-cart' ) ) ), 400 );
+        }
+        $this->send_cart_response( $message );
+    }
+
+    public function ajax_remove_coupon() {
+        check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
+        $this->prepare_cart_ajax();
+        $coupon = isset( $_POST['coupon'] ) ? wc_format_coupon_code( sanitize_text_field( wp_unslash( $_POST['coupon'] ) ) ) : '';
+        if ( ! $coupon || ! in_array( $coupon, WC()->cart->get_applied_coupons(), true ) ) {
+            wp_send_json_error( array( 'message' => __( 'Coupon is not applied.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        WC()->cart->remove_coupon( $coupon );
+        $this->send_cart_response( __( 'Coupon removed.', 'pexalvo-side-cart' ) );
+    }
+
+    public function ajax_add_recommendation() {
+        check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
+        $this->prepare_cart_ajax();
+        $product_id = isset( $_POST['product_id'] ) ? absint( wp_unslash( $_POST['product_id'] ) ) : 0;
+        $product = wc_get_product( $product_id );
+        if ( ! $product || ! $product->is_type( 'simple' ) || ! $product->is_purchasable() || ! $product->is_in_stock() ) {
+            $this->debug_log( 'recommendation_rejected', array( 'product_id' => $product_id, 'reason' => 'not_purchasable' ) );
+            wp_send_json_error( array( 'message' => __( 'This product cannot be added directly.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        // Keep unrelated WooCommerce notices available to their original screen.
+        $existing_notices = wc_get_notices();
+        wc_clear_notices();
+        try {
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Official WooCommerce add-to-cart validation filter.
+            $passed_validation = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, 1 );
+            $added = $passed_validation && WC()->cart->add_to_cart( $product_id, 1 );
+            $message = $this->collect_wc_notices();
+        } finally {
+            wc_set_notices( $existing_notices );
+        }
+        if ( ! $added ) {
+            $this->debug_log( 'recommendation_rejected', array( 'product_id' => $product_id, 'reason' => 'add_failed' ) );
+            wp_send_json_error( array( 'message' => wp_kses_post( $message ?: __( 'Unable to add this product.', 'pexalvo-side-cart' ) ) ), 400 );
+        }
+        $this->debug_log( 'recommendation_added', array( 'product_id' => $product_id, 'result' => 'ok' ) );
+        $this->send_cart_response( __( 'Product added.', 'pexalvo-side-cart' ) );
+    }
+
+    /**
+     * Uses calculated rates for confirmation and the matching zone for progress.
+     * Returns null when a reliable monetary target cannot be determined.
+     */
+    public function shipping_progress() {
+        $cart = WC()->cart;
+        if ( ! $cart || ! $cart->needs_shipping() || ! $cart->show_shipping() ) return null;
+        $packages = WC()->shipping()->get_packages();
+        if ( ! $packages ) return null;
+        $progress = array( 'remaining' => 0.0, 'percent' => 100.0 );
+        foreach ( $packages as $package ) {
+            $free = false;
+            foreach ( $package['rates'] ?? array() as $rate ) {
+                if ( 'free_shipping' === $rate->get_method_id() && 0.0 === (float) $rate->get_cost() ) {
+                    $free = true;
+                    break;
+                }
+            }
+            if ( $free ) continue;
+            $candidate = null;
+            $zone = WC_Shipping_Zones::get_zone_matching_package( $package );
+            foreach ( $zone->get_shipping_methods( true ) as $method ) {
+                if ( ! ( $method instanceof WC_Shipping_Free_Shipping ) || ! in_array( $method->requires, array( 'min_amount', 'either' ), true ) ) continue;
+                $threshold = (float) $method->min_amount;
+                if ( $threshold <= 0 ) continue;
+                $subtotal = (float) $cart->get_displayed_subtotal();
+                if ( 'no' === $method->ignore_discounts ) {
+                    $subtotal -= (float) $cart->get_discount_total();
+                    if ( $cart->display_prices_including_tax() ) $subtotal -= (float) $cart->get_discount_tax();
+                }
+                $subtotal = max( 0.0, round( $subtotal, wc_get_price_decimals() ) );
+                $remaining = max( 0.0, $threshold - $subtotal );
+                // A reached threshold without an actual rate must not promise free shipping.
+                if ( $remaining <= 0 ) continue;
+                if ( null === $candidate || $remaining < $candidate['remaining'] ) {
+                    $candidate = array( 'remaining' => $remaining, 'percent' => min( 100.0, $subtotal / $threshold * 100 ) );
+                }
+            }
+            // Every package must have either a free rate or a known monetary target.
+            if ( null === $candidate ) return null;
+            $progress['remaining'] = max( $progress['remaining'], $candidate['remaining'] );
+            $progress['percent'] = min( $progress['percent'], $candidate['percent'] );
+        }
+        return $progress;
+    }
+
+    public function sync_gift( $cart = null ) {
+        if ( $this->syncing_gift ) return;
+        $cart = is_a( $cart, 'WC_Cart' ) ? $cart : WC()->cart;
+        if ( ! $cart ) return;
+
+        $settings = $this->settings();
+        $gift_id = absint( $settings['gift_product_id'] );
+        $threshold = max( 0, (float) $settings['gift_threshold'] );
+        $eligible_total = 0.0;
+        $has_non_gift_item = false;
+        $gift_keys = array();
+        $matching_gift_keys = array();
+
+        $this->syncing_gift = true;
+        foreach ( $cart->get_cart() as $key => $item ) {
+            if ( ! empty( $item['pexalvo_gift'] ) ) {
+                $gift_keys[] = $key;
+                if ( $gift_id > 0 && absint( $item['product_id'] ) === $gift_id ) $matching_gift_keys[] = $key;
+            } elseif ( isset( $item['data'] ) && is_a( $item['data'], 'WC_Product' ) ) {
+                if ( (float) $item['quantity'] > 0 ) $has_non_gift_item = true;
+                $eligible_total += (float) $item['data']->get_price() * max( 0.0, (float) $item['quantity'] );
+            }
+        }
+
+        if ( 'yes' !== $settings['gift_enabled'] || $gift_id < 1 ) {
+            foreach ( $gift_keys as $key ) $cart->remove_cart_item( $key );
+            $this->syncing_gift = false;
+            return;
+        }
+
+        foreach ( array_diff( $gift_keys, $matching_gift_keys ) as $key ) $cart->remove_cart_item( $key );
+
+        $eligible = $has_non_gift_item && $eligible_total >= $threshold;
+        $gift = $eligible ? wc_get_product( $gift_id ) : false;
+        if ( $eligible ) {
+            $eligible = $gift && $gift->is_type( 'simple' ) && $gift->is_purchasable() && $gift->is_in_stock();
+        }
+        if ( $eligible ) {
+            // Preserve paid quantities when checking room for the automatic gift.
+            $quantities = $cart->get_cart_item_quantities();
+            $required_stock = (float) ( $quantities[ $gift->get_stock_managed_by_id() ] ?? 0 );
+            foreach ( $matching_gift_keys as $key ) {
+                $required_stock -= (float) $cart->get_cart_item( $key )['quantity'];
+            }
+            $required_stock = max( 0, $required_stock ) + max( 1, count( $matching_gift_keys ) );
+            $eligible = ( ! $gift->is_sold_individually() || $required_stock <= 1 )
+                && ( $gift->backorders_allowed() || $gift->has_enough_stock( $required_stock ) );
+        }
+        if ( $eligible && empty( $matching_gift_keys ) ) {
+            if ( $cart->add_to_cart( $gift_id, 1, 0, array(), array( 'pexalvo_gift' => true ) ) ) {
+                $this->debug_log( 'gift_added', array( 'product_id' => $gift_id, 'result' => 'ok' ) );
+            }
+        } elseif ( ! $eligible ) {
+            foreach ( $matching_gift_keys as $key ) $cart->remove_cart_item( $key );
+        } else {
+            foreach ( $matching_gift_keys as $key ) {
+                $gift_item = $cart->get_cart_item( $key );
+                if ( $gift_item && 1.0 !== (float) $gift_item['quantity'] ) $cart->set_quantity( $key, 1, false );
+            }
+        }
+        $this->syncing_gift = false;
+    }
+
+    public function price_gift( $cart ) {
+        if ( ! is_a( $cart, 'WC_Cart' ) ) return;
+        $settings = $this->settings();
+        if ( 'yes' !== $settings['gift_enabled'] ) return;
+        $gift_id = absint( $settings['gift_product_id'] );
+        foreach ( $cart->get_cart() as $item ) {
+            if ( ! empty( $item['pexalvo_gift'] ) && absint( $item['product_id'] ) === $gift_id && isset( $item['data'] ) && is_a( $item['data'], 'WC_Product' ) ) {
+                $item['data']->set_price( 0 );
+            }
+        }
+    }
+
+    private function collect_wc_notices() {
+        ob_start();
+        wc_print_notices();
+        return trim( ob_get_clean() );
+    }
+
+    public function get_cart_content_html() {
+        $pexalvo_settings = $this->settings();
+        ob_start();
+        include PEXALVO_PATH . 'templates/cart-content.php';
+        return ob_get_clean();
+    }
+
+    public function admin_menu() {
+        add_submenu_page(
+            'woocommerce',
+            __( 'Pexalvo Side Cart', 'pexalvo-side-cart' ),
+            __( 'Pexalvo Side Cart', 'pexalvo-side-cart' ),
+            'manage_woocommerce',
+            'pexalvo-side-cart',
+            array( $this, 'settings_page' )
+        );
+    }
+
+    public function admin_assets( $hook ) {
+        if ( 'woocommerce_page_pexalvo-side-cart' !== $hook ) {
+            return;
+        }
+
+        wp_enqueue_style( 'pexalvo-admin', PEXALVO_URL . 'assets/css/admin.css', array(), PEXALVO_VERSION );
+    }
+
+    public function add_privacy_policy_content() {
+        if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
+            return;
+        }
+
+        $content = '<p>' . esc_html__( 'Pexalvo Side Cart does not send cart or customer data to Pexalvo and does not include analytics or telemetry. Cart contents and the customer session remain managed by WooCommerce on this website.', 'pexalvo-side-cart' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'When diagnostic logging is enabled, the plugin records only product or variation identifiers and technical operation results in the WooCommerce logs. It does not intentionally record names, email addresses, postal addresses or payment information.', 'pexalvo-side-cart' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'If a Google font is selected in the Divi settings, Divi may load that font from Google depending on the website’s Divi font configuration. The website owner is responsible for configuring local font hosting or documenting this external request when required.', 'pexalvo-side-cart' ) . '</p>';
+
+        wp_add_privacy_policy_content( 'Pexalvo Side Cart', wp_kses_post( wpautop( $content ) ) );
+    }
+
+    public function sanitize_settings( $input ) {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            return $this->settings();
+        }
+        // Settings are scalar fields; malformed nested values must not replace saved values.
+        $input = is_array( $input ) ? array_filter( $input, 'is_scalar' ) : array();
+        $defaults = $this->defaults();
+        $out = $this->settings();
+        foreach ( array( 'enabled','auto_open','show_floating_button','show_coupon','show_shipping_progress','show_cross_sells','ajax_recommendations','gift_enabled','debug_enabled' ) as $key ) {
+            if ( array_key_exists( $key, $input ) ) $out[ $key ] = 'yes' === $input[ $key ] ? 'yes' : 'no';
+        }
+        if ( isset( $input['shipping_threshold'] ) ) $out['shipping_threshold'] = (string) max( 0, (float) wc_format_decimal( $input['shipping_threshold'] ) );
+        if ( isset( $input['cross_sell_limit'] ) ) $out['cross_sell_limit'] = (string) max( 0, min( 12, absint( $input['cross_sell_limit'] ) ) );
+        if ( isset( $input['gift_product_id'] ) ) $out['gift_product_id'] = (string) absint( $input['gift_product_id'] );
+        if ( isset( $input['gift_threshold'] ) ) $out['gift_threshold'] = (string) max( 0, (float) wc_format_decimal( $input['gift_threshold'] ) );
+        if ( isset( $input['position'] ) ) $out['position'] = 'left' === $input['position'] ? 'left' : 'right';
+        foreach ( array( 'position_tablet', 'position_mobile' ) as $key ) {
+            if ( array_key_exists( $key, $input ) ) $out[ $key ] = '' === (string) $input[ $key ] ? '' : ( 'left' === $input[ $key ] ? 'left' : 'right' );
+        }
+        if ( isset( $input['width'] ) ) $out['width'] = (string) max( 300, min( 700, absint( $input['width'] ) ) );
+        if ( isset( $input['accent_color'] ) ) $out['accent_color'] = $this->sanitize_color_setting( $input['accent_color'] ) ?: $defaults['accent_color'];
+        foreach ( array( 'launcher_background','launcher_hover','launcher_foreground','launcher_badge_bg','launcher_badge_text' ) as $key ) {
+            if ( isset( $input[ $key ] ) ) $out[ $key ] = $this->sanitize_color_setting( $input[ $key ] ) ?: $defaults[ $key ];
+        }
+        foreach ( array( 'accent_color','launcher_background','launcher_hover','launcher_foreground','launcher_badge_bg','launcher_badge_text','floating_background','floating_hover','floating_foreground','floating_badge_bg','floating_badge_text','cross_border_color','cross_dot_color','cross_dot_active_color','coupon_notice_success_bg','coupon_notice_success_text','coupon_notice_error_bg','coupon_notice_error_text' ) as $base_key ) {
+            foreach ( array( 'tablet', 'mobile' ) as $device ) {
+                $key = $base_key . '_' . $device;
+                if ( array_key_exists( $key, $input ) ) {
+                    $out[ $key ] = '' === (string) $input[ $key ] ? '' : ( $this->sanitize_color_setting( $input[ $key ] ) ?: '' );
+                }
+            }
+        }
+        if ( isset( $input['launcher_icon'] ) ) $out['launcher_icon'] = in_array( $input['launcher_icon'], array( 'cart','bag','basket' ), true ) ? $input['launcher_icon'] : 'cart';
+        foreach ( array( 'launcher_icon_tablet', 'launcher_icon_mobile' ) as $key ) {
+            if ( array_key_exists( $key, $input ) ) $out[ $key ] = '' === (string) $input[ $key ] ? '' : ( in_array( $input[ $key ], array( 'cart','bag','basket' ), true ) ? $input[ $key ] : '' );
+        }
+        if ( isset( $input['launcher_width'] ) ) $out['launcher_width'] = (string) max( 44, min( 320, absint( $input['launcher_width'] ) ) );
+        if ( isset( $input['launcher_height'] ) ) $out['launcher_height'] = (string) max( 36, min( 180, absint( $input['launcher_height'] ) ) );
+        foreach ( array( 'launcher_width_tablet','launcher_width_mobile' ) as $key ) {
+            if ( array_key_exists( $key, $input ) ) $out[ $key ] = '' === (string) $input[ $key ] ? '' : (string) max( 44, min( 320, absint( $input[ $key ] ) ) );
+        }
+        foreach ( array( 'launcher_height_tablet','launcher_height_mobile' ) as $key ) {
+            if ( array_key_exists( $key, $input ) ) $out[ $key ] = '' === (string) $input[ $key ] ? '' : (string) max( 36, min( 180, absint( $input[ $key ] ) ) );
+        }
+        foreach ( array( 'launcher_font_desktop','launcher_font_tablet','launcher_font_mobile' ) as $key ) {
+            if ( array_key_exists( $key, $input ) ) $out[ $key ] = 'launcher_font_desktop' !== $key && '' === (string) $input[ $key ] ? '' : (string) max( 8, min( 72, absint( $input[ $key ] ) ) );
+        }
+        if ( isset( $input['coupon_notice_font'] ) ) {
+            $out['coupon_notice_font'] = sanitize_text_field( $input['coupon_notice_font'] );
+        }
+        foreach ( array( 'coupon_notice_font_size','coupon_notice_font_size_tablet','coupon_notice_font_size_mobile' ) as $key ) {
+            if ( array_key_exists( $key, $input ) ) $out[ $key ] = 'coupon_notice_font_size' !== $key && '' === (string) $input[ $key ] ? '' : (string) max( 8, min( 72, absint( $input[ $key ] ) ) );
+        }
+        foreach ( array( 'floating_background','floating_hover','floating_foreground','floating_badge_bg','floating_badge_text' ) as $key ) {
+            if ( isset( $input[ $key ] ) ) $out[ $key ] = $this->sanitize_color_setting( $input[ $key ] ) ?: $defaults[ $key ];
+        }
+        if ( isset( $input['floating_icon'] ) ) $out['floating_icon'] = in_array( $input['floating_icon'], array( 'cart','bag','basket' ), true ) ? $input['floating_icon'] : 'cart';
+        foreach ( array( 'floating_icon_tablet', 'floating_icon_mobile' ) as $key ) {
+            if ( array_key_exists( $key, $input ) ) $out[ $key ] = '' === (string) $input[ $key ] ? '' : ( in_array( $input[ $key ], array( 'cart','bag','basket' ), true ) ? $input[ $key ] : '' );
+        }
+        if ( isset( $input['floating_size'] ) ) $out['floating_size'] = (string) max( 48, min( 140, absint( $input['floating_size'] ) ) );
+        if ( isset( $input['floating_icon_size'] ) ) $out['floating_icon_size'] = (string) max( 12, min( 100, absint( $input['floating_icon_size'] ) ) );
+        foreach ( array( 'tablet', 'mobile' ) as $device ) {
+            $width_key = 'width_' . $device;
+            $floating_key = 'floating_size_' . $device;
+            $floating_icon_key = 'floating_icon_size_' . $device;
+            if ( array_key_exists( $width_key, $input ) ) $out[ $width_key ] = '' === (string) $input[ $width_key ] ? '' : (string) max( 300, min( 700, absint( $input[ $width_key ] ) ) );
+            if ( array_key_exists( $floating_key, $input ) ) $out[ $floating_key ] = '' === (string) $input[ $floating_key ] ? '' : (string) max( 48, min( 140, absint( $input[ $floating_key ] ) ) );
+            if ( array_key_exists( $floating_icon_key, $input ) ) $out[ $floating_icon_key ] = '' === (string) $input[ $floating_icon_key ] ? '' : (string) max( 12, min( 100, absint( $input[ $floating_icon_key ] ) ) );
+        }
+        foreach ( array( 'cross_border_color','cross_dot_color','cross_dot_active_color','coupon_notice_success_bg','coupon_notice_success_text','coupon_notice_error_bg','coupon_notice_error_text' ) as $key ) {
+            if ( isset( $input[ $key ] ) ) $out[ $key ] = $this->sanitize_color_setting( $input[ $key ] ) ?: $defaults[ $key ];
+        }
+        foreach ( array( 'title','checkout_text','view_cart_text','empty_text','details_text','coupon_title','coupon_placeholder','coupon_button','recommendations_title','recommendation_add','recommendation_options','shipping_label','total_label','discount_label','gift_label','free_label','continue_text','shipping_remaining','shipping_unlocked' ) as $key ) {
+            if ( isset( $input[ $key ] ) ) $out[ $key ] = sanitize_text_field( $input[ $key ] );
+        }
+        return $out;
+    }
+
+    public function save_settings( $input ) {
+        $settings = $this->sanitize_settings( $input );
+        foreach ( array_keys( $this->canonical_text_defaults() ) as $key ) {
+            if ( isset( $settings[ $key ] ) && $this->is_default_text_value( $key, $settings[ $key ], true ) ) {
+                unset( $settings[ $key ] );
+            }
+        }
+        update_option( $this->option_key, $settings );
+        // update_option() also returns false for an unchanged value. Check the
+        // stored value instead of reporting that normal case as a write error.
+        if ( get_option( $this->option_key, array() ) !== $settings ) {
+            return new WP_Error( 'pexalvo_settings_not_saved', __( 'Unable to save settings.', 'pexalvo-side-cart' ) );
+        }
+        return $this->settings();
+    }
+
+    public function settings_page() {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            wp_die( esc_html__( 'You do not have permission to access this page.', 'pexalvo-side-cart' ) );
+        }
+        $s = $this->settings();
+        ?>
+        <div class="wrap pexalvo-admin">
+            <hr class="wp-header-end">
+            <div class="pexalvo-admin__hero">
+                <div class="pexalvo-admin__hero-copy">
+                    <div class="pexalvo-admin__title-group">
+                        <h1><?php esc_html_e( 'Pexalvo Side Cart', 'pexalvo-side-cart' ); ?></h1>
+                        <span class="pexalvo-version">v<?php echo esc_html( PEXALVO_VERSION ); ?></span>
+                    </div>
+                    <p><?php esc_html_e( 'Side cart for WooCommerce and Divi 5.', 'pexalvo-side-cart' ); ?></p>
+                </div>
+                <div class="pexalvo-admin__hero-brand">
+                    <img class="pexalvo-admin__brand-logo" src="<?php echo esc_url( PEXALVO_URL . 'assets/images/pexalvo-logo.jpg' ); ?>" alt="<?php esc_attr_e( 'Pexalvo', 'pexalvo-side-cart' ); ?>">
+                </div>
+            </div>
+            <div class="pexalvo-admin__panel pexalvo-dashboard">
+                <div class="pexalvo-dashboard__notice">
+                    <span class="dashicons dashicons-lock" aria-hidden="true"></span>
+                    <div>
+                        <h2><?php esc_html_e( 'A single settings source', 'pexalvo-side-cart' ); ?></h2>
+                        <p><?php esc_html_e( 'All settings are grouped in the Divi 5 “Pexalvo Side Cart” module. In the Visual Builder, clicking the floating cart button opens these same settings directly.', 'pexalvo-side-cart' ); ?></p>
+                    </div>
+                </div>
+                <div class="pexalvo-dashboard__grid">
+                    <section class="pexalvo-dashboard__card">
+                        <span class="dashicons dashicons-admin-generic" aria-hidden="true"></span>
+                        <h3><?php esc_html_e( 'Content', 'pexalvo-side-cart' ); ?></h3>
+                        <p><?php esc_html_e( 'Cart behavior, coupons, free shipping, gifts, recommendations and translations.', 'pexalvo-side-cart' ); ?></p>
+                    </section>
+                    <section class="pexalvo-dashboard__card">
+                        <span class="dashicons dashicons-art" aria-hidden="true"></span>
+                        <h3><?php esc_html_e( 'Design', 'pexalvo-side-cart' ); ?></h3>
+                        <p><?php esc_html_e( 'Drawer, launcher, counter, floating button, colors and responsive settings.', 'pexalvo-side-cart' ); ?></p>
+                    </section>
+                    <section class="pexalvo-dashboard__card">
+                        <span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
+                        <h3><?php esc_html_e( 'Status', 'pexalvo-side-cart' ); ?></h3>
+                        <p><?php echo 'yes' === $s['enabled'] ? esc_html__( 'The side cart is enabled.', 'pexalvo-side-cart' ) : esc_html__( 'The side cart is disabled. Enable it in the Divi module.', 'pexalvo-side-cart' ); ?></p>
+                    </section>
+                </div>
+                <div class="pexalvo-dashboard__steps">
+                    <h2><?php esc_html_e( 'Edit settings', 'pexalvo-side-cart' ); ?></h2>
+                    <ol>
+                        <li><?php esc_html_e( 'Add the “Pexalvo Side Cart” module to a page or your global header. You can also add the launcher from Appearance > Menus or with the [pexalvosidecart] shortcode.', 'pexalvo-side-cart' ); ?></li>
+                        <li><?php esc_html_e( 'Open the page or header with the Divi 5 Visual Builder.', 'pexalvo-side-cart' ); ?></li>
+                        <li><?php esc_html_e( 'Open the module settings or click the floating cart button directly in the Visual Builder.', 'pexalvo-side-cart' ); ?></li>
+                        <li><?php esc_html_e( 'Use the Content and Design tabs, then click Save in Divi to apply your changes.', 'pexalvo-side-cart' ); ?></li>
+                    </ol>
+                </div>
+                <p class="pexalvo-dashboard__trademark"><?php esc_html_e( 'Pexalvo Side Cart is an independent pixelmedias.ca product designed to work with WooCommerce and Divi. WooCommerce and Divi are trademarks of their respective owners.', 'pexalvo-side-cart' ); ?></p>
+            </div>
+        </div>
+        <?php
+        return;
+    }
+}
