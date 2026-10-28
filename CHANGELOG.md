@@ -1,5 +1,24 @@
 # Pexalvo Side Cart
 
+## 1.15.31 — 2026-10-28
+
+- Catalogues français France et Canada actualisés pour les packs de langue WordPress.org, avec sources de traduction et fichiers compilés conservés séparément du ZIP installable.
+- Chargement automatique WordPress, réglages personnalisés et comportement du panier conservés.
+
+## 1.15.30 — 2026-10-28
+
+- Attente des boutons +/− réduite à 75 ms ; saisie manuelle regroupée à 250 ms et file de quantités conservée.
+- Fragments natifs WooCommerce et filtres tiers intégrés à la réponse existante lorsque leur moteur est actif, avec cache et synchronisation des mini-paniers conservés.
+- Notifications Blocks d'une mutation contrôlée regroupées avec sa lecture du tiroir ; changements externes ultérieurs et reprise après erreur conservés.
+
+## 1.15.29 — 2026-10-28
+
+- Défilement de repli pour garder le paiement accessible lorsque les sections du tiroir dépassent la hauteur disponible.
+- Contrôles du tiroir fermé retirés du parcours clavier, animation et restauration du focus conservées.
+- Couleurs globales Divi résolues dans le Visual Builder et aperçu réactif à leurs modifications.
+- Valeurs téléphone vides héritées de la tablette avant l'ordinateur pour les dimensions, couleurs, icônes et positions.
+- Readme de l'archive synchronisé avec la source ; vérification du contenu des fichiers ajoutée au contrôle de livraison.
+
 ## 1.15.28 — 2026-09-24
 
 - URL d'auteur remplacée par https://www.pexalvo.com/ dans les sources et catalogues locaux.

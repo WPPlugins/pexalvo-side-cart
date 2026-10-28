@@ -64,6 +64,15 @@ final class PEXALVO_Plugin {
             return $value;
         }
 
+        // Divi's official resolver uses relative HSL for global-color filters
+        // and opacity. Accept only its numeric grammar and a validated base.
+        $number = '\d+(?:\.\d+)?(?:e[+-]?\d+)?';
+        $saturation = '(?:calc\(s [+-] ' . $number . '\)|max\(0, calc\(s [+-] ' . $number . '\)\))';
+        if ( strlen( $value ) <= 4096 && preg_match( '/^hsl\(from (.+) calc\(h [+-] ' . $number . '\) ' . $saturation . ' calc\(l [+-] ' . $number . '\)(?: \/ (?:0|1|0?\.\d+))?\)$/i', $value, $matches )
+            && $this->sanitize_color_setting( $matches[1], false ) ) {
+            return $value;
+        }
+
         // Preserve Divi references in settings, but never emit an opaque reference as CSS.
         if ( $allow_variable && strlen( $value ) <= 4096
             && 0 === strpos( $value, '$variable(' )
@@ -318,9 +327,16 @@ final class PEXALVO_Plugin {
             $responsive_key = 'launcher_font_desktop' === $key
                 ? 'launcher_font_' . $device
                 : $key . '_' . $device;
-            return isset( $settings[ $responsive_key ] ) && '' !== (string) $settings[ $responsive_key ]
-                ? $settings[ $responsive_key ]
-                : $settings[ $key ];
+            if ( isset( $settings[ $responsive_key ] ) && '' !== (string) $settings[ $responsive_key ] ) {
+                return $settings[ $responsive_key ];
+            }
+            if ( 'mobile' === $device ) {
+                $tablet_key = 'launcher_font_desktop' === $key ? 'launcher_font_tablet' : $key . '_tablet';
+                if ( isset( $settings[ $tablet_key ] ) && '' !== (string) $settings[ $tablet_key ] ) {
+                    return $settings[ $tablet_key ];
+                }
+            }
+            return $settings[ $key ];
         };
         $responsive_color = function ( $key, $device, $fallback ) use ( $responsive_value ) {
             return $this->resolve_css_color( $responsive_value( $key, $device ), $fallback );
@@ -439,7 +455,7 @@ final class PEXALVO_Plugin {
         $settings = $this->settings();
         $desktop = isset( $settings[ $setting_key ] ) ? $settings[ $setting_key ] : 'cart';
         $tablet = ! empty( $settings[ $setting_key . '_tablet' ] ) ? $settings[ $setting_key . '_tablet' ] : $desktop;
-        $mobile = ! empty( $settings[ $setting_key . '_mobile' ] ) ? $settings[ $setting_key . '_mobile' ] : $desktop;
+        $mobile = ! empty( $settings[ $setting_key . '_mobile' ] ) ? $settings[ $setting_key . '_mobile' ] : $tablet;
 
         return '<span class="pexalvo-device-icon pexalvo-device-icon-desktop">' . $this->launcher_icon( $desktop ) . '</span>'
             . '<span class="pexalvo-device-icon pexalvo-device-icon-tablet">' . $this->launcher_icon( $tablet ) . '</span>'
@@ -560,14 +576,32 @@ final class PEXALVO_Plugin {
     }
 
     private function send_cart_response( $message = '' ) {
+        // Protect the request option read here as well as the calling mutation.
+        check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
         WC()->cart->calculate_totals();
-        wp_send_json_success( array(
+        $response = array(
             'html'    => $this->get_cart_content_html(),
             'count'   => WC()->cart->get_cart_contents_count(),
             'total'   => wp_kses_post( $this->launcher_subtotal_html() ),
             'message' => wp_kses_post( $message ),
             'nonce'   => wp_create_nonce( 'pexalvo_cart_action' ),
-        ) );
+        );
+        // Use WooCommerce's fragment response contract in this same request.
+        // The client asks only when the classic fragments script is active.
+        if ( isset( $_POST['include_fragments'] ) && is_scalar( $_POST['include_fragments'] )
+            && '1' === sanitize_text_field( wp_unslash( $_POST['include_fragments'] ) ) ) {
+            ob_start();
+            woocommerce_mini_cart();
+            $mini_cart = ob_get_clean();
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Official WooCommerce filter.
+            $response['fragments'] = apply_filters( 'woocommerce_add_to_cart_fragments', array(
+                'div.widget_shopping_cart_content' => '<div class="widget_shopping_cart_content">' . $mini_cart . '</div>',
+            ) );
+            $response['cart_hash'] = WC()->cart->get_cart_hash();
+            // Keep WooCommerce's cookies in sync before JSON can flush headers.
+            WC()->cart->maybe_set_cart_cookies();
+        }
+        wp_send_json_success( $response );
     }
 
     public function ajax_refresh() {

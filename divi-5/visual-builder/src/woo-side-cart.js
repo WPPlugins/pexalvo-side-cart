@@ -474,15 +474,22 @@
     var responsiveKey = responsiveSettingKey(key, options, breakpoint);
     var value = settings[responsiveKey];
 
+    if ((value == null || value === '') && options.responsive && normalizeBreakpoint(breakpoint) === 'phone') {
+      value = settings[responsiveSettingKey(key, options, 'tablet')];
+    }
     if (value == null || value === '') value = settings[key];
     return value;
   }
 
-  function useResponsiveGlobalSetting(key, settingKey) {
+  function useResponsiveGlobalSetting(key, settingKey, options, breakpoint) {
     var responsiveState = useGlobalSetting(settingKey);
+    var tabletState = useGlobalSetting(responsiveSettingKey(key, options, 'tablet'));
     var desktopState = useGlobalSetting(key);
 
     if (settingKey !== key && (responsiveState[0] == null || responsiveState[0] === '')) {
+      if (normalizeBreakpoint(breakpoint) === 'phone' && tabletState[0] != null && tabletState[0] !== '') {
+        return [tabletState[0], responsiveState[1]];
+      }
       return [desktopState[0], responsiveState[1]];
     }
     return responsiveState;
@@ -504,7 +511,7 @@
       var breakpoint = useCurrentBreakpoint();
       breakpoint = props.pexalvoBreakpoint || breakpoint;
       var settingKey = responsiveSettingKey(key, options, breakpoint);
-      var state = useResponsiveGlobalSetting(key, settingKey);
+      var state = useResponsiveGlobalSetting(key, settingKey, options, breakpoint);
       var savedValue = state[0];
       var draftState = React.useState(savedValue);
       var draftValue = draftState[0];
@@ -585,7 +592,7 @@
       attributeState = props.pexalvoAttributeState || attributeState;
       var activeKey = options.hoverKey && attributeState === 'hover' ? options.hoverKey : key;
       var settingKey = responsiveSettingKey(activeKey, options, breakpoint);
-      var state = useResponsiveGlobalSetting(activeKey, settingKey);
+      var state = useResponsiveGlobalSetting(activeKey, settingKey, options, breakpoint);
       var value = state[0];
       var fieldLibrary = window.divi && window.divi.fieldLibrary || {};
       function update(next) {
@@ -781,10 +788,11 @@
     var settings = useGlobalSettingsSnapshot();
     var breakpoint = useCurrentBreakpoint();
     var attributeState = useCurrentAttributeState();
+    var globalColors = useActiveGlobalColors();
     React.useEffect(function () {
-      syncBuilderPreviewStyles(settings, breakpoint);
+      syncBuilderPreviewStyles(settings, breakpoint, globalColors);
       syncResponsiveStructure(settings, breakpoint);
-    }, [settings, breakpoint, attributeState]);
+    }, [settings, breakpoint, attributeState, globalColors]);
     var config = getConfig();
     var canEdit = config.canEdit !== false;
 
@@ -1084,32 +1092,69 @@
     return '"' + family.replace(/["\\]/g, '') + '"';
   }
 
-  function syncBuilderPreviewStyles(settings, breakpoint) {
+  function readActiveGlobalColors(select) {
+    var data = window.divi && window.divi.data || {};
+    var wpData = window.vendor && window.vendor.wp && window.vendor.wp.data || {};
+    var store = typeof select === 'function' ? select('divi/global-data')
+      : (data.selectStore ? data.selectStore('divi/global-data')
+        : (data.select ? data.select('divi/global-data')
+          : (wpData.select ? wpData.select('divi/global-data') : null)));
+    return store && store.getActiveGlobalColorsMap ? store.getActiveGlobalColorsMap() : null;
+  }
+
+  function useActiveGlobalColors() {
+    var data = window.divi && window.divi.data || {};
+    var wpData = window.vendor && window.vendor.wp && window.vendor.wp.data || {};
+    var useSelect = data.useSelect || wpData.useSelect;
+    return useSelect ? useSelect(function (select) { return readActiveGlobalColors(select); }, []) : readActiveGlobalColors();
+  }
+
+  function resolveBuilderColor(value, fallback, globalColors) {
+    var color = value == null || value === '' ? fallback : String(value);
+    var resolver = window.divi && window.divi.globalData && window.divi.globalData.resolveGlobalColorVariable;
+    if (resolver) {
+      try {
+        color = resolver(color, globalColors || readActiveGlobalColors() || {});
+      } catch (error) {
+        return fallback;
+      }
+    }
+    // An unresolved Divi reference is data, not a CSS color. Keep it in settings only.
+    if (!color || color.indexOf('$variable(') !== -1 || /^gcid-/.test(color)) return fallback;
+    if (window.CSS && window.CSS.supports && !window.CSS.supports('color', color)) return fallback;
+    return color;
+  }
+
+  function syncBuilderPreviewStyles(settings, breakpoint, globalColors) {
+    globalColors = globalColors || readActiveGlobalColors();
+    function color(key, fallback) {
+      return resolveBuilderColor(responsiveSettingValue(settings, key, { responsive: true }, breakpoint), fallback, globalColors);
+    }
     var isHoverPreview = readCurrentAttributeState() === 'hover';
     var width = responsiveSettingValue(settings, 'width', { responsive: true }, breakpoint) || '620';
-    var accent = responsiveSettingValue(settings, 'accent_color', { responsive: true }, breakpoint) || '#111111';
-    var launcherBackground = responsiveSettingValue(settings, 'launcher_background', { responsive: true }, breakpoint) || '#e50914';
-    var launcherHover = responsiveSettingValue(settings, 'launcher_hover', { responsive: true }, breakpoint) || '#c90812';
-    var launcherForeground = responsiveSettingValue(settings, 'launcher_foreground', { responsive: true }, breakpoint) || '#ffffff';
-    var launcherBadgeBackground = responsiveSettingValue(settings, 'launcher_badge_bg', { responsive: true }, breakpoint) || '#ffffff';
-    var launcherBadgeText = responsiveSettingValue(settings, 'launcher_badge_text', { responsive: true }, breakpoint) || '#e50914';
+    var accent = color('accent_color', '#111111');
+    var launcherBackground = color('launcher_background', '#e50914');
+    var launcherHover = color('launcher_hover', '#c90812');
+    var launcherForeground = color('launcher_foreground', '#ffffff');
+    var launcherBadgeBackground = color('launcher_badge_bg', '#ffffff');
+    var launcherBadgeText = color('launcher_badge_text', '#e50914');
     var launcherWidth = responsiveSettingValue(settings, 'launcher_width', { responsive: true, breakpointKeys: { tablet: 'launcher_width_tablet', phone: 'launcher_width_mobile' } }, breakpoint) || '158';
     var launcherHeight = responsiveSettingValue(settings, 'launcher_height', { responsive: true, breakpointKeys: { tablet: 'launcher_height_tablet', phone: 'launcher_height_mobile' } }, breakpoint) || '95';
     var launcherFont = responsiveSettingValue(settings, 'launcher_font_desktop', { responsive: true, breakpointKeys: { tablet: 'launcher_font_tablet', phone: 'launcher_font_mobile' } }, breakpoint) || '16';
-    var floatingBackground = responsiveSettingValue(settings, 'floating_background', { responsive: true }, breakpoint) || '#000000';
-    var floatingHover = responsiveSettingValue(settings, 'floating_hover', { responsive: true }, breakpoint) || '#1a1a1a';
-    var floatingForeground = responsiveSettingValue(settings, 'floating_foreground', { responsive: true }, breakpoint) || '#ffffff';
-    var floatingBadgeBackground = responsiveSettingValue(settings, 'floating_badge_bg', { responsive: true }, breakpoint) || '#ffffff';
-    var floatingBadgeText = responsiveSettingValue(settings, 'floating_badge_text', { responsive: true }, breakpoint) || '#111111';
+    var floatingBackground = color('floating_background', '#000000');
+    var floatingHover = color('floating_hover', '#1a1a1a');
+    var floatingForeground = color('floating_foreground', '#ffffff');
+    var floatingBadgeBackground = color('floating_badge_bg', '#ffffff');
+    var floatingBadgeText = color('floating_badge_text', '#111111');
     var floatingSize = responsiveSettingValue(settings, 'floating_size', { responsive: true }, breakpoint) || '74';
     var floatingIconSize = responsiveSettingValue(settings, 'floating_icon_size', { responsive: true }, breakpoint) || '25';
-    var crossBorder = responsiveSettingValue(settings, 'cross_border_color', { responsive: true }, breakpoint) || '#111111';
-    var crossDot = responsiveSettingValue(settings, 'cross_dot_color', { responsive: true }, breakpoint) || '#d1d5db';
-    var crossDotActive = responsiveSettingValue(settings, 'cross_dot_active_color', { responsive: true }, breakpoint) || '#111111';
-    var couponSuccessBackground = responsiveSettingValue(settings, 'coupon_notice_success_bg', { responsive: true }, breakpoint) || '#effaf2';
-    var couponSuccessText = responsiveSettingValue(settings, 'coupon_notice_success_text', { responsive: true }, breakpoint) || '#166534';
-    var couponErrorBackground = responsiveSettingValue(settings, 'coupon_notice_error_bg', { responsive: true }, breakpoint) || '#fff0f0';
-    var couponErrorText = responsiveSettingValue(settings, 'coupon_notice_error_text', { responsive: true }, breakpoint) || '#991b1b';
+    var crossBorder = color('cross_border_color', '#111111');
+    var crossDot = color('cross_dot_color', '#d1d5db');
+    var crossDotActive = color('cross_dot_active_color', '#111111');
+    var couponSuccessBackground = color('coupon_notice_success_bg', '#effaf2');
+    var couponSuccessText = color('coupon_notice_success_text', '#166534');
+    var couponErrorBackground = color('coupon_notice_error_bg', '#fff0f0');
+    var couponErrorText = color('coupon_notice_error_text', '#991b1b');
     var couponFontSize = responsiveSettingValue(settings, 'coupon_notice_font_size', { responsive: true }, breakpoint) || '16';
     var variables = {
       '--pexalvo-width': width + 'px',
@@ -1198,20 +1243,24 @@
     var cartState = useBuilderCartState();
     var breakpoint = useCurrentBreakpoint();
     var attributeState = useCurrentAttributeState();
-    var launcherBackground = responsiveSettingValue(settings, 'launcher_background', { responsive: true }, breakpoint) || '#e50914';
-    var launcherHover = responsiveSettingValue(settings, 'launcher_hover', { responsive: true }, breakpoint) || '#c90812';
-    var launcherForeground = responsiveSettingValue(settings, 'launcher_foreground', { responsive: true }, breakpoint) || '#ffffff';
-    var launcherBadgeBackground = responsiveSettingValue(settings, 'launcher_badge_bg', { responsive: true }, breakpoint) || '#ffffff';
-    var launcherBadgeText = responsiveSettingValue(settings, 'launcher_badge_text', { responsive: true }, breakpoint) || '#e50914';
+    var globalColors = useActiveGlobalColors();
+    function color(key, fallback) {
+      return resolveBuilderColor(responsiveSettingValue(settings, key, { responsive: true }, breakpoint), fallback, globalColors);
+    }
+    var launcherBackground = color('launcher_background', '#e50914');
+    var launcherHover = color('launcher_hover', '#c90812');
+    var launcherForeground = color('launcher_foreground', '#ffffff');
+    var launcherBadgeBackground = color('launcher_badge_bg', '#ffffff');
+    var launcherBadgeText = color('launcher_badge_text', '#e50914');
     var launcherWidth = responsiveSettingValue(settings, 'launcher_width', { responsive: true, breakpointKeys: { tablet: 'launcher_width_tablet', phone: 'launcher_width_mobile' } }, breakpoint) || '158';
     var launcherHeight = responsiveSettingValue(settings, 'launcher_height', { responsive: true, breakpointKeys: { tablet: 'launcher_height_tablet', phone: 'launcher_height_mobile' } }, breakpoint) || '95';
     var launcherFont = responsiveSettingValue(settings, 'launcher_font_desktop', { responsive: true, breakpointKeys: { tablet: 'launcher_font_tablet', phone: 'launcher_font_mobile' } }, breakpoint) || '16';
     var launcherIcon = responsiveSettingValue(settings, 'launcher_icon', { responsive: true }, breakpoint) || 'cart';
     React.useEffect(function () {
       bindFloatingSettingsBridge();
-      syncBuilderPreviewStyles(settings, breakpoint);
+      syncBuilderPreviewStyles(settings, breakpoint, globalColors);
       syncResponsiveStructure(settings, breakpoint);
-    }, [settings, breakpoint, attributeState]);
+    }, [settings, breakpoint, attributeState, globalColors]);
     var buttonStyle = {
       '--pexalvo-launcher-bg': attributeState === 'hover' ? launcherHover : launcherBackground,
       '--pexalvo-launcher-hover': launcherHover,

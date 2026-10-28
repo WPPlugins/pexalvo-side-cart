@@ -3,7 +3,7 @@ Tags: woocommerce, side cart, ajax cart, mini cart, divi
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.15.28
+Stable tag: 1.15.31
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,12 +107,30 @@ Development-only PowerShell scripts and translation catalogs are excluded from t
 
 == Screenshots ==
 
-1. Generic desktop illustration: side cart with quantity controls, free-shipping progress, coupon entry and cross-sell recommendations.
-2. Generic storefront illustration: floating cart button and header launcher with the drawer closed.
-3. Mobile demonstration cart with two products, free-shipping progress, coupon entry and checkout access.
-4. WooCommerce coupon applied in a demonstration cart, with the discount reflected in the total.
+1. Real side cart on a generic storefront: quantity, coupon and cross-sell controls. Gold is a configured accent.
+2. Native Divi 5 design controls for cart position, drawer width and primary color, shown on a demonstration site.
+3. Mobile cart with two products, coupon entry and checkout access.
+4. A WooCommerce coupon applied inside the drawer, with the discount reflected in the total.
+5. Free shipping unlocked after the cart reaches the configured WooCommerce threshold.
+6. Floating button and header launcher on the generic storefront, with the drawer closed.
 
 == Changelog ==
+
+= 1.15.31 =
+* Update the French (France and Canada) translation catalogs for WordPress.org language packs.
+* Preserve automatic WordPress translation loading, existing settings and cart behavior.
+
+= 1.15.30 =
+* Reduce the +/− button wait to 75ms while keeping typed quantity changes grouped at 250ms.
+* Include native WooCommerce and third-party cart fragments in the existing response, preserving widget caches without an extra request.
+* Coalesce WooCommerce Blocks notifications from a controlled mutation into one drawer refresh, preserving later external updates and error recovery.
+
+= 1.15.29 =
+* Keep checkout reachable when the drawer content exceeds the available screen height.
+* Remove closed drawer controls from keyboard navigation while preserving the opening and closing animation.
+* Resolve Divi global colors in the Visual Builder and update previews when their shared values change.
+* Inherit unset phone settings from tablet before desktop, including colors, dimensions, icons and position.
+* Synchronize the packaged readme with the source and verify archive file contents during release checks.
 
 = 1.15.28 =
 * Update the author URL to https://www.pexalvo.com/ while retaining pixelmedias.ca as the author.
@@ -137,28 +155,4 @@ Development-only PowerShell scripts and translation catalogs are excluded from t
 * Keep cart state available with no launcher or floating button displayed.
 * Prevent incomplete Builder messages from clearing the count or price.
 
-= 1.15.23 =
-* Keep the menu cart icon visible when the total requires more space.
-* Size menu launchers to fit the icon, counter and total without overlap.
-* Reduce the menu counter to 18px and improve its spacing from the total.
-
-= 1.15.22 =
-* Fix Divi Builder translations and respect the administrator's language.
-* Keep floating and menu icon previews synchronized with Divi's selected device.
-* Restore every device's floating icon when discarding changes.
-* Preserve independent tablet and phone cart positions in the Builder.
-* Bind native responsive editor rows to their own device and retain the selected settings tab.
-* Position the settings window so the native responsive editor stays visible.
-* Open an existing module through Divi's native modal API from the floating button.
-* Preview native normal/hover colors on floating and menu launchers.
-* Reject missing, nonnumeric or infinite quantities without removing the cart item.
-* Require an explicit zero quantity for removal, preventing accidental removal during numeric conversion.
-* Ignore malformed nested setting values while preserving saved settings.
-
-= 1.15.21 =
-* Restore pixelmedias.ca as the author while retaining the Pexalvo identity and shortcode.
-
-= 1.15.20 =
-* Use Pexalvo identifiers throughout the plugin; remove legacy aliases and migration logic.
-* Use [pexalvosidecart] as the only shortcode.
-* Keep the original supplied logo unchanged.
+See CHANGELOG.md for the complete release history.

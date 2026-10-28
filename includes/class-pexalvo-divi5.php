@@ -165,7 +165,7 @@ final class PEXALVO_Divi5 {
                 'version' => PEXALVO_VERSION,
                 'script'  => array(
                     'src'                => PEXALVO_URL . 'divi-5/visual-builder/build/woo-side-cart.js',
-                    'deps'               => array( 'divi-module-library', 'divi-vendor-wp-hooks', 'divi-settings', 'divi-rest' ),
+                    'deps'               => array( 'divi-module-library', 'divi-vendor-wp-hooks', 'divi-settings', 'divi-rest', 'divi-global-data' ),
                     'data_app_window'    => $builder_data,
                     'enqueue_top_window' => false,
                     'enqueue_app_window' => true,

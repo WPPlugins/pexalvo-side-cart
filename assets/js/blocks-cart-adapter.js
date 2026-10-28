@@ -8,6 +8,31 @@
 		applyCoupon: 'applyCoupon',
 		removeCoupon: 'removeCoupon'
 	};
+	var pendingOwnedMutations = 0;
+	var deferredNotifications = [];
+	var deferredSyncRequired = false;
+
+	function notify( callback ) {
+		if ( pendingOwnedMutations ) {
+			if ( deferredNotifications.indexOf( callback ) === -1 ) deferredNotifications.push( callback );
+		} else {
+			callback();
+		}
+	}
+
+	function finishOwnedMutation( coveredByRead ) {
+		if ( ! coveredByRead ) deferredSyncRequired = true;
+		pendingOwnedMutations -= 1;
+		if ( pendingOwnedMutations ) return;
+		var callbacks = deferredNotifications;
+		var shouldNotify = deferredSyncRequired;
+		deferredNotifications = [];
+		deferredSyncRequired = false;
+		// A successful Pexalvo mutation is followed immediately by its own read.
+		// That read covers every update already received, including optimistic ones.
+		// On failure there is no such read, so preserve the deferred external sync.
+		if ( shouldNotify ) callbacks.forEach( function ( callback ) { callback(); } );
+	}
 
 	function create() {
 		var wpData = window.wp && window.wp.data;
@@ -22,10 +47,26 @@
 		}
 
 		return {
-			mutate: function ( operation, args ) {
+			mutate: function ( operation, args, options ) {
 				var method = methods[ operation ];
 				if ( ! method || typeof actions[ method ] !== 'function' ) return { supported: false };
-				return { supported: true, result: actions[ method ].apply( actions, args ) };
+				var ownsSync = options && options.refreshCart === true;
+				var result;
+				if ( ownsSync ) pendingOwnedMutations += 1;
+				try {
+					result = actions[ method ].apply( actions, args );
+				} catch ( error ) {
+					if ( ownsSync ) finishOwnedMutation( false );
+					return { supported: true, result: Promise.reject( error ) };
+				}
+				if ( ownsSync ) result = Promise.resolve( result ).then( function ( cart ) {
+					finishOwnedMutation( true );
+					return cart;
+				}, function ( error ) {
+					finishOwnedMutation( false );
+					throw error;
+				} );
+				return { supported: true, result: result };
 			}
 		};
 	}
@@ -44,11 +85,19 @@
 				var signature = cartSignature( selector.getCartData() );
 				if ( signature === previousSignature ) return;
 				previousSignature = signature;
-				callback();
+				notify( callback );
 			}, cartStore );
 		} catch ( error ) {
 			return null;
 		}
+	}
+
+	function notifyExternalChange( callback ) {
+		var wpData = window.wp && window.wp.data;
+		var cartStore = window.wc && window.wc.wcBlocksData && window.wc.wcBlocksData.cartStore;
+		if ( ! wpData || ! cartStore || typeof callback !== 'function' ) return false;
+		notify( callback );
+		return true;
 	}
 
 	function cartSignature( cartData ) {
@@ -63,5 +112,5 @@
 		} );
 	}
 
-	window.PEXALVOBlocksCartAdapter = Object.freeze( { create: create, watch: watch } );
+	window.PEXALVOBlocksCartAdapter = Object.freeze( { create: create, watch: watch, notifyExternalChange: notifyExternalChange } );
 }( window ) );
