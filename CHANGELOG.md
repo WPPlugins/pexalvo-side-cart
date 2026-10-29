@@ -1,5 +1,11 @@
 # Pexalvo Side Cart
 
+## 1.15.32 — 2026-10-28
+
+- Défilement unique du panier lorsque les notifications AJAX réduisent la hauteur disponible : liste d'articles indépendante si les sections fixes tiennent, défilement global en faible hauteur.
+- Dimensionnement interne isolé du thème et positions de défilement conservées pendant les changements de mode et les réponses AJAX.
+- Notifications, quantités, coupons, recommandations, accessibilité et réglages existants conservés.
+
 ## 1.15.31 — 2026-10-28
 
 - Catalogues français France et Canada actualisés pour les packs de langue WordPress.org, avec sources de traduction et fichiers compilés conservés séparément du ZIP installable.

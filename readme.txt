@@ -3,7 +3,7 @@ Tags: woocommerce, side cart, ajax cart, mini cart, divi
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.15.31
+Stable tag: 1.15.32
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,6 +116,10 @@ Development-only PowerShell scripts and translation catalogs are excluded from t
 
 == Changelog ==
 
+= 1.15.32 =
+* Prevent nested scrollbars when AJAX notices reduce the drawer's available height.
+* Keep one scrolling area, with cart controls reachable on shorter screens and scroll positions preserved.
+
 = 1.15.31 =
 * Update the French (France and Canada) translation catalogs for WordPress.org language packs.
 * Preserve automatic WordPress translation loading, existing settings and cart behavior.
@@ -149,10 +153,5 @@ Development-only PowerShell scripts and translation catalogs are excluded from t
 * Queue cart refreshes when an external add finishes during another cart request.
 * Refresh the public cart on page load and drawer opening, including cached pages.
 * Recover expired page nonces through WooCommerce cart fragments before retrying a read. Cart mutations are never replayed automatically.
-
-= 1.15.24 =
-* Preserve the WooCommerce formatted price when adding a Divi module.
-* Keep cart state available with no launcher or floating button displayed.
-* Prevent incomplete Builder messages from clearing the count or price.
 
 See CHANGELOG.md for the complete release history.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Pexalvo Side Cart
  * Description: Side cart for WooCommerce with AJAX updates and coupons. Divi 5 is required to configure the plugin settings.
- * Version: 1.15.31
+ * Version: 1.15.32
  * Author: pixelmedias.ca
  * Author URI: https://www.pexalvo.com/
  * Text Domain: pexalvo-side-cart
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'PEXALVO_VERSION', '1.15.31' );
+define( 'PEXALVO_VERSION', '1.15.32' );
 define( 'PEXALVO_FILE', __FILE__ );
 define( 'PEXALVO_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PEXALVO_URL', plugin_dir_url( __FILE__ ) );

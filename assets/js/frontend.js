@@ -11,10 +11,65 @@
 	var noticeTimer = null;
 	var operationControls = [];
 	var operationContainer = null;
+	var cartLayoutObserver = null;
+	var cartLayoutFrame = null;
 
 	function root() { return $( '#pexalvo-root' ); }
 	function drawer() { return root().find( '.pexalvo-drawer' ); }
 	function overlay() { return root().find( '.pexalvo-overlay' ); }
+
+	function cartScrollState() {
+		var content = root().find( '.pexalvo-content' )[ 0 ];
+		var items = content && content.querySelector( '.pexalvo-items' );
+		return content ? { outer: content.scrollTop, items: items ? items.scrollTop : 0 } : null;
+	}
+
+	function updateCartLayout( scrollState ) {
+		var content = root().find( '.pexalvo-content' )[ 0 ];
+		var items, position, overflowing;
+		if ( ! content || ! content.clientHeight ) return;
+		scrollState = scrollState || cartScrollState();
+		position = scrollState.outer + scrollState.items;
+		items = content.querySelector( '.pexalvo-items' );
+		// Always measure the normal fixed-region layout. Measuring an expanded
+		// fallback would otherwise keep that mode active after the space returns.
+		content.classList.remove( 'is-overflowing' );
+		overflowing = content.scrollHeight > content.clientHeight + 1;
+		content.classList.toggle( 'is-overflowing', overflowing );
+		if ( overflowing ) {
+			if ( items ) items.scrollTop = 0;
+			content.scrollTop = position;
+		} else {
+			content.scrollTop = 0;
+			if ( items ) items.scrollTop = position;
+		}
+	}
+
+	function scheduleCartLayout() {
+		if ( cartLayoutFrame !== null ) return;
+		if ( typeof window.requestAnimationFrame !== 'function' ) {
+			updateCartLayout();
+			return;
+		}
+		cartLayoutFrame = window.requestAnimationFrame( function () {
+			cartLayoutFrame = null;
+			updateCartLayout();
+		} );
+	}
+
+	function observeCartLayout() {
+		var content = root().find( '.pexalvo-content' )[ 0 ];
+		var inner = content && content.querySelector( '.pexalvo-inner' );
+		if ( cartLayoutObserver ) cartLayoutObserver.disconnect();
+		if ( ! content || typeof window.ResizeObserver !== 'function' ) return;
+		if ( ! cartLayoutObserver ) cartLayoutObserver = new window.ResizeObserver( scheduleCartLayout );
+		cartLayoutObserver.observe( content );
+		if ( inner ) Array.prototype.forEach.call( inner.children, function ( child ) {
+			cartLayoutObserver.observe( child );
+		} );
+	}
+
+	window.addEventListener( 'resize', scheduleCartLayout );
 
 	function isVisualBuilderCanvas() {
 		try {
@@ -136,6 +191,7 @@
 		drawer().prop( 'inert', false ).attr( 'aria-hidden', 'false' );
 		$( 'body' ).addClass( 'pexalvo-no-scroll' );
 		setBackgroundInert( true );
+		updateCartLayout();
 		window.setTimeout( function () {
 			if ( root().hasClass( 'is-open' ) ) drawer().find( '[data-pexalvo-close]' ).first().trigger( 'focus' );
 		}, 50 );
@@ -166,10 +222,12 @@
 		if ( allowHtml ) element.html( message || '' );
 		else element.text( message || '' );
 		setState( isError ? 'error' : ( message ? 'success' : 'idle' ) );
+		updateCartLayout();
 		if ( message && ! persistent ) {
 			noticeTimer = window.setTimeout( function () {
 				element.empty().removeClass( 'is-error is-coupon' );
 				setState( 'idle' );
+				updateCartLayout();
 			}, 4000 );
 		}
 	}
@@ -311,6 +369,7 @@
 	}
 
 	function replaceCartContent( html, context ) {
+		var scrollState = cartScrollState();
 		var input = root().find( '.pexalvo-coupon-form [name="coupon"]' )[ 0 ];
 		var draft = input ? input.value : '';
 		var focused = input && document.activeElement === input;
@@ -320,6 +379,8 @@
 		// Clear only the code just applied successfully, not a newer draft.
 		var clear = context && context.submittedCoupon === draft.trim();
 		root().find( '.pexalvo-content' ).html( html );
+		observeCartLayout();
+		updateCartLayout( scrollState );
 		var replacement = root().find( '.pexalvo-coupon-form [name="coupon"]' )[ 0 ];
 		if ( ! input || ! replacement ) return;
 		replacement.value = clear ? '' : draft;
@@ -513,6 +574,7 @@
 		var isOpen = button.attr( 'aria-expanded' ) === 'true';
 		button.attr( 'aria-expanded', isOpen ? 'false' : 'true' );
 		panel.prop( 'hidden', isOpen );
+		updateCartLayout();
 	} );
 
 	function activateSlide( section, index ) {
@@ -523,6 +585,7 @@
 		index = ( index + total ) % total;
 		slides.each( function () { $( this ).prop( 'hidden', Number( $( this ).data( 'pexalvo-slide' ) ) !== index ); } );
 		dots.attr( 'aria-pressed', 'false' ).filter( '[data-pexalvo-dot="' + index + '"]' ).attr( 'aria-pressed', 'true' );
+		updateCartLayout();
 	}
 
 	$( document ).on( 'click', '[data-pexalvo-dot]', function () {
@@ -635,6 +698,8 @@
 
 	$( broadcastBuilderCartState );
 	$( function () {
+		observeCartLayout();
+		updateCartLayout();
 		if ( root().length && ! isVisualBuilderCanvas() ) externalCartUpdate();
 	} );
 }( jQuery, window, document ) );
