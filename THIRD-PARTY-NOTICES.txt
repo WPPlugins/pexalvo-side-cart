@@ -24,7 +24,7 @@ Runtime dependencies and interoperability
 
 * WordPress — GPL-2.0-or-later. Required runtime platform; not bundled.
 * WooCommerce — GPL-3.0-or-later. Required plugin; not bundled.
-* Divi 5 — required to configure all plugin settings through the native Visual Builder module; not bundled. The cart runs without Divi using default or previously saved settings.
+* Divi 5 — optional native Visual Builder integration; not bundled. All cart settings are also available in the WordPress administration without Divi.
 
 The loading indicator is referenced at runtime from WooCommerce's installed
 assets and is not copied into this distribution.

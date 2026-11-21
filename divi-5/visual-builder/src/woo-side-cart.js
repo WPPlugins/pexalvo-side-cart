@@ -91,12 +91,13 @@
     { slug: 'pexalvoElements', panel: 'content', priority: 10, label: 'Elements', fields: [
       ['show_floating_button', 'Show floating button', 'toggle'],
       ['show_coupon', 'Show coupon field', 'toggle'],
-      ['show_shipping_progress', 'Show free shipping progress from WooCommerce zones', 'toggle'],
+      ['show_shipping_progress', 'Show progress toward free shipping', 'toggle'],
       ['show_cross_sells', 'Show cross-sells', 'toggle'],
-      ['ajax_recommendations', 'AJAX add for simple recommendations', 'toggle']
+      ['ajax_recommendations', 'AJAX add for simple cross-sells', 'toggle']
     ] },
     { slug: 'pexalvoPromotions', panel: 'content', priority: 15, label: 'Cart and promotions', fields: [
-      ['cross_sell_limit', 'Number of recommendations', 'number', { min: 0, max: 12 }]
+      ['cross_sell_limit', 'Number of cross-sells', 'number', { min: 0, max: 12 }],
+      ['cross_sell_autoplay', 'Automatically rotate cross-sells', 'toggle']
     ] },
     { slug: 'pexalvoGift', panel: 'content', priority: 20, label: 'Automatic gift', fields: [
       ['gift_enabled', 'Enable automatic gift', 'toggle'],
@@ -112,9 +113,9 @@
       ['coupon_title', 'Coupon title', 'text'],
       ['coupon_placeholder', 'Coupon field text', 'text'],
       ['coupon_button', 'Coupon button', 'text'],
-      ['recommendations_title', 'Recommendations title', 'text'],
-      ['recommendation_add', 'Add button', 'text'],
-      ['recommendation_options', 'Select options button', 'text'],
+      ['recommendations_title', 'Cross-sells title', 'text'],
+      ['recommendation_add', 'Cross-sell add button', 'text'],
+      ['recommendation_options', 'Cross-sell options button', 'text'],
       ['shipping_label', 'Shipping label', 'text'],
       ['total_label', 'Total label', 'text'],
       ['discount_label', 'Discount label', 'text'],
@@ -154,6 +155,7 @@
       ['floating_size', 'Button size (px)', 'number', { min: 48, max: 140, responsive: true }]
     ] },
     { slug: 'pexalvoCrossSells', panel: 'design', priority: 25, label: 'Cross-sells', fields: [
+      ['cross_sell_animation', 'Animate cross-sells in manual mode', 'toggle'],
       ['cross_border_color', 'Border color', 'color', { responsive: true }],
       ['cross_dot_color', 'Dots color', 'color', { responsive: true }],
       ['cross_dot_active_color', 'Active dot color', 'color', { responsive: true }]
@@ -200,6 +202,7 @@
   var settingsDiscardRevision = 0;
   var settingsReady = Object.keys(globalSettings).length > 0 && !!getConfig().nonce;
   var settingsRequest = null;
+  var settingsEpoch = 0;
   var listeners = {};
   var allListeners = [];
   var pendingSettings = {};
@@ -239,22 +242,30 @@
     allListeners.slice().forEach(function (listener) { listener(globalSettings); });
   }
 
-  function loadGlobalSettings() {
-    if (settingsReady) return Promise.resolve(globalSettings);
+  function loadGlobalSettings(force) {
+    if (!force && settingsReady) return Promise.resolve(globalSettings);
+    if (saveRequest) return saveRequest;
     if (settingsRequest) return settingsRequest;
+    var epoch = settingsEpoch;
     settingsRequest = post('pexalvo_divi_get_settings', null, getConfig().nonce).then(function (response) {
       if (!response || !response.success) throw new Error(response && response.data && response.data.message || tr('Unable to load settings.'));
+      // A read begun before a local save must not roll that save back.
+      if (epoch !== settingsEpoch) return globalSettings;
       var config = getConfig();
-      globalSettings = Object.assign({}, response.data.settings || {});
-      confirmedSettings = Object.assign({}, globalSettings);
+      confirmedSettings = Object.assign({}, response.data.settings || {});
+      globalSettings = Object.assign({}, confirmedSettings, pendingSettings);
       settingsReady = true;
       window.PEXALVO_DIVI5 = Object.assign({}, config, response.data, { settings: globalSettings });
       Object.keys(globalSettings).forEach(notify);
+      syncBuilderPreviewStyles(globalSettings, readCurrentBreakpoint());
+      syncResponsiveStructure(globalSettings, readCurrentBreakpoint());
       return globalSettings;
     }).catch(function (error) {
-      settingsRequest = null;
       window.console && window.console.warn('Pexalvo Side Cart:', error.message || error);
       return globalSettings;
+    }).then(function (settings) {
+      settingsRequest = null;
+      return settings;
     });
     return settingsRequest;
   }
@@ -269,13 +280,16 @@
       var changes = pendingSettings;
       var config = getConfig();
       pendingSettings = {};
+      settingsEpoch += 1;
       return post('pexalvo_divi_save_settings', changes, config.nonce).then(function (response) {
         if (!response || !response.success) throw new Error(response && response.data && response.data.message || tr('Unable to save settings.'));
         // The server's sanitized values take priority over the submitted batch.
         confirmedSettings = Object.assign({}, confirmedSettings, changes, response.data.settings || {});
         globalSettings = Object.assign({}, confirmedSettings, pendingSettings);
         window.PEXALVO_DIVI5 = Object.assign({}, config, response.data, { settings: globalSettings });
-        Object.keys(changes).forEach(notify);
+        Object.keys(globalSettings).forEach(notify);
+        syncBuilderPreviewStyles(globalSettings, readCurrentBreakpoint());
+        syncResponsiveStructure(globalSettings, readCurrentBreakpoint());
       }).catch(function (error) {
         // A newer local edit always wins over the failed batch when retrying.
         pendingSettings = Object.assign({}, changes, pendingSettings);
@@ -304,6 +318,14 @@
     syncBuilderPreviewStyles(globalSettings, readCurrentBreakpoint());
     syncResponsiveStructure(globalSettings, readCurrentBreakpoint());
   }
+
+  function refreshGlobalSettings() {
+    if (!getConfig().canEdit || (window.document && window.document.visibilityState === 'hidden')) return;
+    loadGlobalSettings(true);
+  }
+
+  window.addEventListener('focus', refreshGlobalSettings);
+  if (window.document) window.document.addEventListener('visibilitychange', refreshGlobalSettings);
 
   function discardGlobalSettings() {
     if (saveRequest) return;
@@ -976,6 +998,7 @@
     if (settingsStore && settingsStore.checkRolePermission &&
         (!settingsStore.checkRolePermission('edit_module') || !settingsStore.checkRolePermission('edit_content') || !settingsStore.checkRolePermission('general_settings'))) return false;
     if (!modalStore || !modalStore.open) return false;
+    refreshGlobalSettings();
     modalStore.open({ name: 'divi/module', owner: moduleId });
     return true;
   }
@@ -984,6 +1007,7 @@
     var data = window.divi && window.divi.data;
     var modalStore = data && data.dispatch ? data.dispatch('divi/modal-library') : null;
     if (!modalStore || !modalStore.open) return false;
+    refreshGlobalSettings();
     var appWindow = window.parent || window;
     var width = Math.min(400, Math.max(280, appWindow.innerWidth - 32));
     modalStore.open({

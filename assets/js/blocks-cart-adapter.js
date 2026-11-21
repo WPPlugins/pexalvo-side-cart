@@ -6,7 +6,8 @@
 		addItem: 'addItemToCart',
 		changeQuantity: 'changeCartItemQuantity',
 		applyCoupon: 'applyCoupon',
-		removeCoupon: 'removeCoupon'
+		removeCoupon: 'removeCoupon',
+		selectShipping: 'selectShippingRate'
 	};
 	var pendingOwnedMutations = 0;
 	var deferredNotifications = [];
@@ -108,7 +109,9 @@
 			coupons: coupons.map( function ( coupon ) { return coupon.code; } ),
 			// Totals include shipping, taxes, discounts and currency formatting.
 			// Do not watch the whole store (loading flags would cause refresh loops).
-			totals: cartData && cartData.totals || null
+			totals: cartData && cartData.totals || null,
+			// Equal-price methods and address changes can change choices without changing totals.
+			shippingRates: cartData && cartData.shippingRates || []
 		} );
 	}
 

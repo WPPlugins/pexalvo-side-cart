@@ -20,6 +20,7 @@ final class PEXALVO_Plugin {
         add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
         add_action( 'wp_footer', array( $this, 'render_cart' ), 40 );
         add_filter( 'woocommerce_add_to_cart_fragments', array( $this, 'cart_fragments' ) );
+        add_action( 'woocommerce_add_to_cart', array( $this, 'remember_classic_add' ), 10, 6 );
         add_shortcode( 'pexalvosidecart', array( $this, 'launcher_shortcode' ) );
         add_action( 'admin_head-nav-menus.php', array( $this, 'register_nav_menu_meta_box' ) );
         add_filter( 'walker_nav_menu_start_el', array( $this, 'render_nav_menu_launcher' ), 10, 4 );
@@ -36,6 +37,14 @@ final class PEXALVO_Plugin {
         add_action( 'wp_ajax_nopriv_pexalvo_remove_coupon', array( $this, 'ajax_remove_coupon' ) );
         add_action( 'wp_ajax_pexalvo_add_recommendation', array( $this, 'ajax_add_recommendation' ) );
         add_action( 'wp_ajax_nopriv_pexalvo_add_recommendation', array( $this, 'ajax_add_recommendation' ) );
+        add_action( 'wp_ajax_pexalvo_select_shipping', array( $this, 'ajax_select_shipping' ) );
+        add_action( 'wp_ajax_nopriv_pexalvo_select_shipping', array( $this, 'ajax_select_shipping' ) );
+
+        // Frontend cart requests avoid loading the WordPress administration.
+        // Keep the existing admin-ajax handlers for cached pages and integrations.
+        foreach ( array( 'refresh', 'update_qty', 'remove_item', 'apply_coupon', 'remove_coupon', 'add_recommendation', 'select_shipping' ) as $cart_action ) {
+            add_action( 'wc_ajax_pexalvo_' . $cart_action, array( $this, 'ajax_' . $cart_action ) );
+        }
 
         add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'sync_gift' ), 20 );
         add_action( 'woocommerce_before_calculate_totals', array( $this, 'sync_gift' ), 5 );
@@ -197,6 +206,8 @@ final class PEXALVO_Plugin {
             'show_cross_sells'       => 'yes',
             'cross_sell_limit'       => '3',
             'ajax_recommendations'   => 'yes',
+            'cross_sell_animation'   => 'no',
+            'cross_sell_autoplay'    => 'no',
             'gift_enabled'           => 'no',
             'gift_product_id'        => '0',
             'gift_threshold'         => '100',
@@ -302,11 +313,19 @@ final class PEXALVO_Plugin {
         }
 
         wp_enqueue_style( 'pexalvo-frontend', PEXALVO_URL . 'assets/css/frontend.css', array(), PEXALVO_VERSION );
+        wp_enqueue_script( 'pexalvo-cart-sync', PEXALVO_URL . 'assets/js/cart-sync.js', array(), PEXALVO_VERSION, true );
+        wp_enqueue_script( 'pexalvo-cross-sells', PEXALVO_URL . 'assets/js/cross-sells.js', array(), PEXALVO_VERSION, true );
         wp_enqueue_script( 'pexalvo-blocks-adapter', PEXALVO_URL . 'assets/js/blocks-cart-adapter.js', array(), PEXALVO_VERSION, true );
-        wp_enqueue_script( 'pexalvo-frontend', PEXALVO_URL . 'assets/js/frontend.js', array( 'jquery', 'pexalvo-blocks-adapter' ), PEXALVO_VERSION, true );
+        wp_enqueue_script( 'pexalvo-frontend', PEXALVO_URL . 'assets/js/frontend.js', array( 'jquery', 'pexalvo-blocks-adapter', 'pexalvo-cart-sync', 'pexalvo-cross-sells' ), PEXALVO_VERSION, true );
+
+        $cart_ajax_urls = array();
+        foreach ( array( 'refresh', 'update_qty', 'remove_item', 'apply_coupon', 'remove_coupon', 'add_recommendation', 'select_shipping' ) as $cart_action ) {
+            $cart_ajax_urls[ 'pexalvo_' . $cart_action ] = WC_AJAX::get_endpoint( 'pexalvo_' . $cart_action );
+        }
 
         wp_localize_script( 'pexalvo-frontend', 'PEXALVO', array(
             'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+            'cartAjaxUrls' => $cart_ajax_urls,
             'fragmentsUrl' => WC_AJAX::get_endpoint( 'get_refreshed_fragments' ),
             'nonce'        => wp_create_nonce( 'pexalvo_cart_action' ),
             'autoOpen'     => 'yes' === $settings['auto_open'],
@@ -575,16 +594,32 @@ final class PEXALVO_Plugin {
         wc_get_logger()->debug( sanitize_key( $event ) . ' ' . wp_json_encode( $safe ), array( 'source' => 'pexalvo-side-cart' ) );
     }
 
-    private function send_cart_response( $message = '' ) {
+    /** Carry successful non-AJAX additions across WooCommerce's page reload. */
+    public function remember_classic_add( $cart_item_key, $product_id, $quantity, $variation_id, $variation, $cart_item_data ) {
+        if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+            || $this->syncing_gift || ! empty( $cart_item_data['pexalvo_gift'] ) || ! WC()->session ) return;
+        $settings = $this->settings();
+        if ( 'yes' === $settings['enabled'] && 'yes' === $settings['auto_open'] ) {
+            WC()->session->set( 'pexalvo_open_after_add', time() );
+        }
+    }
+
+    private function send_cart_response( $message = '', $calculate_totals = true ) {
         // Protect the request option read here as well as the calling mutation.
         check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
-        WC()->cart->calculate_totals();
+        if ( $calculate_totals ) WC()->cart->calculate_totals();
+        $settings = $this->settings();
+        $added_at = WC()->session ? (int) WC()->session->get( 'pexalvo_open_after_add', 0 ) : 0;
+        if ( $added_at ) WC()->session->__unset( 'pexalvo_open_after_add' );
         $response = array(
             'html'    => $this->get_cart_content_html(),
             'count'   => WC()->cart->get_cart_contents_count(),
             'total'   => wp_kses_post( $this->launcher_subtotal_html() ),
             'message' => wp_kses_post( $message ),
             'nonce'   => wp_create_nonce( 'pexalvo_cart_action' ),
+            'cart_hash' => WC()->cart->get_cart_hash(),
+            'auto_open' => 'yes' === $settings['enabled'] && 'yes' === $settings['auto_open'],
+            'open_after_add' => $added_at > 0 && $added_at >= time() - 120 && WC()->cart->get_cart_contents_count() > 0,
         );
         // Use WooCommerce's fragment response contract in this same request.
         // The client asks only when the classic fragments script is active.
@@ -597,10 +632,9 @@ final class PEXALVO_Plugin {
             $response['fragments'] = apply_filters( 'woocommerce_add_to_cart_fragments', array(
                 'div.widget_shopping_cart_content' => '<div class="widget_shopping_cart_content">' . $mini_cart . '</div>',
             ) );
-            $response['cart_hash'] = WC()->cart->get_cart_hash();
-            // Keep WooCommerce's cookies in sync before JSON can flush headers.
-            WC()->cart->maybe_set_cart_cookies();
         }
+        // A drawer-only response also needs the hash cookie synchronized before headers flush.
+        WC()->cart->maybe_set_cart_cookies();
         wp_send_json_success( $response );
     }
 
@@ -608,6 +642,24 @@ final class PEXALVO_Plugin {
         check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
         $this->prepare_cart_ajax();
         $this->send_cart_response();
+    }
+
+    public function ajax_select_shipping() {
+        check_ajax_referer( 'pexalvo_cart_action', 'nonce' );
+        $this->prepare_cart_ajax();
+        $package_id = isset( $_POST['package_id'] ) && is_scalar( $_POST['package_id'] ) ? sanitize_text_field( wp_unslash( $_POST['package_id'] ) ) : '';
+        $rate_id = isset( $_POST['rate_id'] ) && is_string( $_POST['rate_id'] ) ? sanitize_text_field( wp_unslash( $_POST['rate_id'] ) ) : '';
+        // Recalculate current rates before accepting a choice from a possibly stale drawer.
+        WC()->cart->calculate_totals();
+        $packages = WC()->shipping()->get_packages();
+        if ( ! ctype_digit( $package_id ) || '' === $rate_id || ! WC()->cart->needs_shipping() || ! WC()->cart->show_shipping()
+            || ! isset( $packages[ (int) $package_id ]['rates'][ $rate_id ] ) ) {
+            wp_send_json_error( array( 'message' => __( 'This shipping method is no longer available. Please refresh your cart.', 'pexalvo-side-cart' ) ), 400 );
+        }
+        $chosen = WC()->session->get( 'chosen_shipping_methods', array() );
+        $chosen[ (int) $package_id ] = $rate_id;
+        WC()->session->set( 'chosen_shipping_methods', $chosen );
+        $this->send_cart_response( __( 'Cart updated.', 'pexalvo-side-cart' ) );
     }
 
     public function ajax_update_qty() {
@@ -677,7 +729,9 @@ final class PEXALVO_Plugin {
         if ( false === $ok ) {
             wp_send_json_error( array( 'message' => __( 'Unable to update quantity.', 'pexalvo-side-cart' ) ), 400 );
         }
-        $this->send_cart_response( __( 'Cart updated.', 'pexalvo-side-cart' ) );
+        // Positive quantities were already calculated by set_quantity(..., true).
+        // A zero quantity follows WooCommerce's removal path; retain its final calculation.
+        $this->send_cart_response( __( 'Cart updated.', 'pexalvo-side-cart' ), $qty <= 0 );
     }
 
     public function ajax_remove_item() {
@@ -752,6 +806,32 @@ final class PEXALVO_Plugin {
         }
         $this->debug_log( 'recommendation_added', array( 'product_id' => $product_id, 'result' => 'ok' ) );
         $this->send_cart_response( __( 'Product added.', 'pexalvo-side-cart' ) );
+    }
+
+    /** Display a shipping amount only when every package has a confirmed rate. */
+    public function cart_shipping_total_html() {
+        $cart = WC()->cart;
+        if ( ! $cart || ! $cart->needs_shipping() ) {
+            return esc_html__( '—', 'pexalvo-side-cart' );
+        }
+        $pending = esc_html__( 'Calculated at checkout', 'pexalvo-side-cart' );
+        if ( ! $cart->show_shipping() ) return $pending;
+        $packages = WC()->shipping()->get_packages();
+        if ( ! $packages ) return $pending;
+
+        $chosen_methods = WC()->session ? WC()->session->get( 'chosen_shipping_methods', array() ) : array();
+        $has_unconfirmed_rate = false;
+        foreach ( $packages as $package_index => $package ) {
+            $rates = $package['rates'] ?? array();
+            if ( ! $rates ) {
+                return $cart->has_calculated_shipping() && ! empty( $package['destination']['country'] )
+                    ? esc_html__( 'No shipping options available', 'pexalvo-side-cart' )
+                    : $pending;
+            }
+            $chosen = $chosen_methods[ $package_index ] ?? '';
+            if ( ! $chosen || ! isset( $rates[ $chosen ] ) ) $has_unconfirmed_rate = true;
+        }
+        return $has_unconfirmed_rate ? $pending : $cart->get_cart_shipping_total();
     }
 
     /**
@@ -905,6 +985,7 @@ final class PEXALVO_Plugin {
         }
 
         wp_enqueue_style( 'pexalvo-admin', PEXALVO_URL . 'assets/css/admin.css', array(), PEXALVO_VERSION );
+        PEXALVO_Admin::enqueue();
     }
 
     public function add_privacy_policy_content() {
@@ -927,7 +1008,7 @@ final class PEXALVO_Plugin {
         $input = is_array( $input ) ? array_filter( $input, 'is_scalar' ) : array();
         $defaults = $this->defaults();
         $out = $this->settings();
-        foreach ( array( 'enabled','auto_open','show_floating_button','show_coupon','show_shipping_progress','show_cross_sells','ajax_recommendations','gift_enabled','debug_enabled' ) as $key ) {
+        foreach ( array( 'enabled','auto_open','show_floating_button','show_coupon','show_shipping_progress','show_cross_sells','ajax_recommendations','cross_sell_animation','cross_sell_autoplay','gift_enabled','debug_enabled' ) as $key ) {
             if ( array_key_exists( $key, $input ) ) $out[ $key ] = 'yes' === $input[ $key ] ? 'yes' : 'no';
         }
         if ( isset( $input['shipping_threshold'] ) ) $out['shipping_threshold'] = (string) max( 0, (float) wc_format_decimal( $input['shipping_threshold'] ) );
@@ -1018,60 +1099,6 @@ final class PEXALVO_Plugin {
         if ( ! current_user_can( 'manage_woocommerce' ) ) {
             wp_die( esc_html__( 'You do not have permission to access this page.', 'pexalvo-side-cart' ) );
         }
-        $s = $this->settings();
-        ?>
-        <div class="wrap pexalvo-admin">
-            <hr class="wp-header-end">
-            <div class="pexalvo-admin__hero">
-                <div class="pexalvo-admin__hero-copy">
-                    <div class="pexalvo-admin__title-group">
-                        <h1><?php esc_html_e( 'Pexalvo Side Cart', 'pexalvo-side-cart' ); ?></h1>
-                        <span class="pexalvo-version">v<?php echo esc_html( PEXALVO_VERSION ); ?></span>
-                    </div>
-                    <p><?php esc_html_e( 'Side cart for WooCommerce and Divi 5.', 'pexalvo-side-cart' ); ?></p>
-                </div>
-                <div class="pexalvo-admin__hero-brand">
-                    <img class="pexalvo-admin__brand-logo" src="<?php echo esc_url( PEXALVO_URL . 'assets/images/pexalvo-logo.jpg' ); ?>" alt="<?php esc_attr_e( 'Pexalvo', 'pexalvo-side-cart' ); ?>">
-                </div>
-            </div>
-            <div class="pexalvo-admin__panel pexalvo-dashboard">
-                <div class="pexalvo-dashboard__notice">
-                    <span class="dashicons dashicons-lock" aria-hidden="true"></span>
-                    <div>
-                        <h2><?php esc_html_e( 'A single settings source', 'pexalvo-side-cart' ); ?></h2>
-                        <p><?php esc_html_e( 'All settings are grouped in the Divi 5 “Pexalvo Side Cart” module. In the Visual Builder, clicking the floating cart button opens these same settings directly.', 'pexalvo-side-cart' ); ?></p>
-                    </div>
-                </div>
-                <div class="pexalvo-dashboard__grid">
-                    <section class="pexalvo-dashboard__card">
-                        <span class="dashicons dashicons-admin-generic" aria-hidden="true"></span>
-                        <h3><?php esc_html_e( 'Content', 'pexalvo-side-cart' ); ?></h3>
-                        <p><?php esc_html_e( 'Cart behavior, coupons, free shipping, gifts, recommendations and translations.', 'pexalvo-side-cart' ); ?></p>
-                    </section>
-                    <section class="pexalvo-dashboard__card">
-                        <span class="dashicons dashicons-art" aria-hidden="true"></span>
-                        <h3><?php esc_html_e( 'Design', 'pexalvo-side-cart' ); ?></h3>
-                        <p><?php esc_html_e( 'Drawer, launcher, counter, floating button, colors and responsive settings.', 'pexalvo-side-cart' ); ?></p>
-                    </section>
-                    <section class="pexalvo-dashboard__card">
-                        <span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
-                        <h3><?php esc_html_e( 'Status', 'pexalvo-side-cart' ); ?></h3>
-                        <p><?php echo 'yes' === $s['enabled'] ? esc_html__( 'The side cart is enabled.', 'pexalvo-side-cart' ) : esc_html__( 'The side cart is disabled. Enable it in the Divi module.', 'pexalvo-side-cart' ); ?></p>
-                    </section>
-                </div>
-                <div class="pexalvo-dashboard__steps">
-                    <h2><?php esc_html_e( 'Edit settings', 'pexalvo-side-cart' ); ?></h2>
-                    <ol>
-                        <li><?php esc_html_e( 'Add the “Pexalvo Side Cart” module to a page or your global header. You can also add the launcher from Appearance > Menus or with the [pexalvosidecart] shortcode.', 'pexalvo-side-cart' ); ?></li>
-                        <li><?php esc_html_e( 'Open the page or header with the Divi 5 Visual Builder.', 'pexalvo-side-cart' ); ?></li>
-                        <li><?php esc_html_e( 'Open the module settings or click the floating cart button directly in the Visual Builder.', 'pexalvo-side-cart' ); ?></li>
-                        <li><?php esc_html_e( 'Use the Content and Design tabs, then click Save in Divi to apply your changes.', 'pexalvo-side-cart' ); ?></li>
-                    </ol>
-                </div>
-                <p class="pexalvo-dashboard__trademark"><?php esc_html_e( 'Pexalvo Side Cart is an independent pixelmedias.ca product designed to work with WooCommerce and Divi. WooCommerce and Divi are trademarks of their respective owners.', 'pexalvo-side-cart' ); ?></p>
-            </div>
-        </div>
-        <?php
-        return;
+        PEXALVO_Admin::render();
     }
 }

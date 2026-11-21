@@ -1,6 +1,9 @@
 <?php
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) exit;
 
+delete_site_option( 'pexalvo_translation_version' );
+delete_site_option( 'pexalvo_translation_directory' );
+
 $pexalvo_delete_site_options = static function() {
     delete_option( 'pexalvo_settings' );
     delete_option( 'pexalvo_version' );

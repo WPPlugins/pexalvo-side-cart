@@ -1,0 +1,883 @@
+# Copyright (C) 2026 pixelmedias.ca
+# This file is distributed under the GPL v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Pexalvo Side Cart 1.16.20\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pexalvo-side-cart\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-11-20T15:59:58+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: pexalvo-side-cart\n"
+
+#. Plugin Name of the plugin
+#: pexalvo-side-cart.php
+#: includes/class-pexalvo-admin.php:194
+#: includes/class-pexalvo-divi5.php:67
+#: includes/class-pexalvo-plugin.php:516
+#: includes/class-pexalvo-plugin.php:539
+#: includes/class-pexalvo-plugin.php:974
+#: includes/class-pexalvo-plugin.php:975
+msgid "Pexalvo Side Cart"
+msgstr ""
+
+#. Description of the plugin
+#: pexalvo-side-cart.php
+msgid "Side cart for WooCommerce with AJAX, coupons and complete WordPress settings. Optional Divi 5 integration."
+msgstr ""
+
+#. Author of the plugin
+#: pexalvo-side-cart.php
+msgid "pixelmedias.ca"
+msgstr ""
+
+#. Author URI of the plugin
+#: pexalvo-side-cart.php
+msgid "https://www.pexalvo.com/"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:12
+msgid "Overview"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:13
+#: includes/class-pexalvo-admin.php:33
+#: includes/class-pexalvo-admin.php:239
+#: includes/class-pexalvo-divi5.php:69
+msgid "Content"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:14
+#: includes/class-pexalvo-admin.php:240
+#: includes/class-pexalvo-divi5.php:70
+msgid "Design"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:15
+#: includes/class-pexalvo-admin.php:97
+#: includes/class-pexalvo-divi5.php:92
+msgid "Texts and translations"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:30
+#: includes/class-pexalvo-divi5.php:122
+msgid "Cart"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:30
+#: includes/class-pexalvo-divi5.php:123
+msgid "Bag"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:30
+#: includes/class-pexalvo-divi5.php:124
+msgid "Basket"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:34
+#: includes/class-pexalvo-divi5.php:74
+msgid "Enable side cart"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:35
+#: includes/class-pexalvo-divi5.php:75
+msgid "Open after an AJAX add"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:36
+#: includes/class-pexalvo-divi5.php:76
+msgid "WooCommerce diagnostic log"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:38
+#: includes/class-pexalvo-divi5.php:77
+msgid "Elements"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:39
+#: includes/class-pexalvo-divi5.php:78
+msgid "Show floating button"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:40
+#: includes/class-pexalvo-divi5.php:79
+msgid "Show coupon field"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:41
+#: includes/class-pexalvo-divi5.php:80
+msgid "Show progress toward free shipping"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:42
+#: includes/class-pexalvo-divi5.php:81
+msgid "Show cross-sells"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:43
+#: includes/class-pexalvo-divi5.php:82
+msgid "AJAX add for simple cross-sells"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:44
+#: includes/class-pexalvo-divi5.php:85
+msgid "Number of cross-sells"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:45
+#: includes/class-pexalvo-divi5.php:86
+msgid "Automatically rotate cross-sells"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:47
+#: includes/class-pexalvo-divi5.php:88
+msgid "Automatic gift"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:48
+#: includes/class-pexalvo-divi5.php:89
+msgid "Enable automatic gift"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:49
+#: includes/class-pexalvo-divi5.php:90
+msgid "Gift product ID"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:50
+#: includes/class-pexalvo-divi5.php:91
+msgid "Gift threshold"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:54
+#: includes/class-pexalvo-divi5.php:112
+msgid "Side cart"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:55
+#: includes/class-pexalvo-divi5.php:113
+msgid "Cart position"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:55
+#: includes/class-pexalvo-divi5.php:114
+msgid "Right"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:55
+#: includes/class-pexalvo-divi5.php:115
+msgid "Left"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:56
+#: includes/class-pexalvo-divi5.php:116
+msgid "Drawer width (px)"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:57
+#: includes/class-pexalvo-divi5.php:117
+msgid "Primary color"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:59
+#: includes/class-pexalvo-divi5.php:118
+msgid "Launcher"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:60
+#: includes/class-pexalvo-admin.php:73
+#: includes/class-pexalvo-divi5.php:119
+msgid "Background"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:61
+#: includes/class-pexalvo-admin.php:74
+#: includes/class-pexalvo-divi5.php:73
+msgid "Hover"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:62
+#: includes/class-pexalvo-divi5.php:120
+msgid "Icon and price color"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:63
+#: includes/class-pexalvo-divi5.php:121
+msgid "Launcher icon"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:64
+#: includes/class-pexalvo-divi5.php:125
+msgid "Width (px)"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:65
+#: includes/class-pexalvo-divi5.php:126
+msgid "Height (px)"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:66
+#: includes/class-pexalvo-divi5.php:127
+msgid "Price size (px)"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:68
+#: includes/class-pexalvo-divi5.php:128
+msgid "Counter"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:69
+#: includes/class-pexalvo-admin.php:76
+#: includes/class-pexalvo-divi5.php:129
+msgid "Counter background"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:70
+#: includes/class-pexalvo-admin.php:77
+#: includes/class-pexalvo-divi5.php:130
+msgid "Counter text"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:72
+#: includes/class-pexalvo-divi5.php:131
+msgid "Floating button"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:75
+#: includes/class-pexalvo-divi5.php:132
+msgid "Icon color"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:78
+#: includes/class-pexalvo-divi5.php:133
+msgid "Icon"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:79
+#: includes/class-pexalvo-divi5.php:134
+msgid "Icon size (px)"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:80
+#: includes/class-pexalvo-divi5.php:135
+msgid "Button size (px)"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:82
+#: includes/class-pexalvo-divi5.php:136
+msgid "Cross-sells"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:83
+#: includes/class-pexalvo-divi5.php:87
+msgid "Animate cross-sells in manual mode"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:84
+#: includes/class-pexalvo-divi5.php:137
+msgid "Border color"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:85
+#: includes/class-pexalvo-divi5.php:138
+msgid "Dots color"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:86
+#: includes/class-pexalvo-divi5.php:139
+msgid "Active dot color"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:88
+#: includes/class-pexalvo-divi5.php:140
+msgid "Coupon notifications"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:89
+#: includes/class-pexalvo-divi5.php:141
+msgid "Font"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:90
+#: includes/class-pexalvo-divi5.php:142
+msgid "Text size (px)"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:91
+#: includes/class-pexalvo-divi5.php:143
+msgid "Success background"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:92
+#: includes/class-pexalvo-divi5.php:144
+msgid "Success text"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:93
+#: includes/class-pexalvo-divi5.php:145
+msgid "Error background"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:94
+#: includes/class-pexalvo-divi5.php:146
+msgid "Error text"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:98
+#: includes/class-pexalvo-divi5.php:93
+msgid "Cart title"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:99
+#: includes/class-pexalvo-divi5.php:94
+msgid "Checkout button"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:100
+#: includes/class-pexalvo-divi5.php:95
+msgid "View cart button"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:101
+#: includes/class-pexalvo-divi5.php:96
+msgid "Empty cart message"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:102
+#: includes/class-pexalvo-divi5.php:97
+msgid "Product details link"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:103
+#: includes/class-pexalvo-divi5.php:98
+msgid "Coupon title"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:104
+#: includes/class-pexalvo-divi5.php:99
+msgid "Coupon field text"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:105
+#: includes/class-pexalvo-divi5.php:100
+msgid "Coupon button"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:106
+#: includes/class-pexalvo-divi5.php:101
+msgid "Cross-sells title"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:107
+#: includes/class-pexalvo-divi5.php:102
+msgid "Cross-sell add button"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:108
+#: includes/class-pexalvo-divi5.php:103
+msgid "Cross-sell options button"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:109
+#: includes/class-pexalvo-divi5.php:104
+msgid "Shipping label"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:110
+#: includes/class-pexalvo-divi5.php:105
+msgid "Total label"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:111
+#: includes/class-pexalvo-divi5.php:106
+msgid "Discount label"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:112
+#: includes/class-pexalvo-divi5.php:107
+msgid "Gift label"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:113
+#: includes/class-pexalvo-divi5.php:108
+msgid "Free label"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:114
+#: includes/class-pexalvo-divi5.php:109
+msgid "Continue shopping link"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:115
+#: includes/class-pexalvo-divi5.php:110
+msgid "Free shipping remaining message"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:116
+#: includes/class-pexalvo-divi5.php:111
+msgid "Free shipping unlocked message"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:156
+#: includes/class-pexalvo-plugin.php:1100
+msgid "You do not have permission to access this page."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:175
+#: includes/class-pexalvo-admin.php:273
+msgid "Keep existing Divi color"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:186
+#: includes/class-pexalvo-divi5.php:152
+msgid "Settings saved."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:186
+#: includes/class-pexalvo-divi5.php:148
+#: includes/class-pexalvo-plugin.php:1093
+msgid "Unable to save settings."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:195
+msgid "Configure your WooCommerce cart here or in the optional Divi 5 module."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:197
+msgid "Pexalvo"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:199
+msgid "Plugin settings"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:209
+msgid "These global settings are shared with Divi. Saving this tab preserves the other tabs."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:210
+msgid "These styles apply to all screen sizes. Existing responsive overrides set in Divi are preserved."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:211
+msgid "Default texts follow the WordPress language. Your custom texts stay unchanged when the language changes. Keep {amount} in the free-shipping remaining message."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:224
+#: includes/class-pexalvo-divi5.php:149
+msgid "Save changes"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:235
+msgid "One cart, shared settings"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:236
+msgid "Divi is optional. Configure every cart setting from the tabs above. If you use Divi 5, its native module continues to edit the same settings."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:239
+msgid "Cart behavior, coupons, free shipping, gifts, cross-sells and translations."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:239
+#: includes/class-pexalvo-admin.php:240
+msgid "Edit settings"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:240
+msgid "Drawer, launcher, counter, floating button, colors and responsive settings."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:241
+msgid "Status"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:241
+msgid "The side cart is enabled."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:241
+msgid "The side cart is disabled. Enable it in the Content tab."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:243
+msgid "Open the cart anywhere"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:243
+msgid "Use the floating button, add the cart to Appearance > Menus, or insert this shortcode:"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:243
+msgid "With Divi 5, you can also use the existing Pexalvo Side Cart module and its native responsive controls."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:244
+msgid "Pexalvo Side Cart is an independent pixelmedias.ca product designed to work with WooCommerce and Divi. WooCommerce and Divi are trademarks of their respective owners."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:273
+msgid "Default"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:274
+msgid "This color is linked to Divi. Leave empty to keep it, or enter a color to replace it."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:274
+msgid "Use inherited/default color"
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:279
+msgid "Leave this field empty to inherit the theme font, or enter the name of a font already loaded on your website. No font is downloaded by this editor."
+msgstr ""
+
+#: includes/class-pexalvo-admin.php:280
+msgid "Use the ID of a published simple product. WooCommerce still checks its stock and availability."
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:66
+msgid "AJAX configuration is unavailable. Reload the Builder and try again."
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:68
+msgid "This control requires a compatible Divi 5 version. Update Divi and reload the Builder. Your saved value is unchanged."
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:71
+msgid "State"
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:72
+msgid "Normal"
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:83
+msgid "Cart and promotions"
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:84
+msgid "Free shipping threshold"
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:147
+msgid "Unable to load settings."
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:150
+msgid "Discard changes"
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:151
+msgid "Saving…"
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:153
+msgid "You cannot modify these settings."
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:195
+#: includes/class-pexalvo-divi5.php:210
+msgid "You cannot edit these settings."
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:225
+msgid "Global settings saved."
+msgstr ""
+
+#: includes/class-pexalvo-divi5.php:231
+msgid "Dashboard"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:133
+msgid "Your Cart"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:134
+msgid "Proceed to checkout"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:135
+msgid "View cart"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:136
+msgid "Your cart is currently empty."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:137
+msgid "View details"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:138
+msgid "Got a discount code?"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:139
+msgid "Enter discount code"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:140
+msgid "Apply"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:141
+msgid "You might also like these items"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:142
+msgid "Add"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:143
+msgid "Select options"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:144
+msgid "Shipping"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:145
+msgid "Total"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:146
+msgid "Discount"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:147
+msgid "Free gift"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:148
+msgid "Free"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:149
+msgid "Continue shopping"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:150
+msgid "You are {amount} away from free shipping."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:151
+msgid "You unlocked free shipping!"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:334
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:335
+#: templates/side-cart.php:22
+msgid "Updating…"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:336
+msgid "Network error. Check your connection and try again."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:337
+msgid "Your cart session has expired. Reload the page and try again."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:338
+msgid "The cart session is unavailable. Reload the page and try again."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:339
+#: includes/class-pexalvo-plugin.php:662
+#: includes/class-pexalvo-plugin.php:734
+msgid "Cart updated."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:497
+#: templates/side-cart.php:26
+msgid "Open cart"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:536
+msgid "Pexalvo Side Cart launcher"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:547
+msgid "Add to menu"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:586
+msgid "Cart session is unavailable."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:657
+msgid "This shipping method is no longer available. Please refresh your cart."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:671
+#: includes/class-pexalvo-plugin.php:684
+msgid "Invalid quantity."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:677
+#: includes/class-pexalvo-plugin.php:743
+msgid "Invalid cart item."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:680
+msgid "Gift quantity cannot be changed."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:689
+msgid "Product is unavailable."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:709
+msgid "The requested quantity is outside the allowed limits."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:712
+msgid "The requested quantity does not use the allowed increment."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:715
+msgid "This product can only be purchased individually."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:721
+msgid "The requested quantity is not available."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:725
+msgid "WooCommerce rejected this quantity."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:730
+msgid "Unable to update quantity."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:746
+msgid "The automatic gift cannot be removed."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:749
+msgid "Unable to remove item."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:751
+msgid "Item removed."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:759
+msgid "Enter a valid coupon code."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:767
+msgid "Coupon could not be applied."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:777
+msgid "Coupon is not applied."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:780
+msgid "Coupon removed."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:790
+msgid "This product cannot be added directly."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:805
+msgid "Unable to add this product."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:808
+msgid "Product added."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:815
+msgid "—"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:817
+msgid "Calculated at checkout"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:828
+msgid "No shipping options available"
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:996
+msgid "Pexalvo Side Cart does not send cart or customer data to Pexalvo and does not include analytics or telemetry. Cart contents and the customer session remain managed by WooCommerce on this website."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:997
+msgid "When diagnostic logging is enabled, the plugin records only product or variation identifiers and technical operation results in the WooCommerce logs. It does not intentionally record names, email addresses, postal addresses or payment information."
+msgstr ""
+
+#: includes/class-pexalvo-plugin.php:998
+msgid "If a Google font is selected in the Divi settings, Divi may load that font from Google depending on the website’s Divi font configuration. The website owner is responsible for configuring local font hosting or documenting this external request when required."
+msgstr ""
+
+#. translators: %s: WordPress plugin language directory.
+#: includes/class-pexalvo-translations.php:97
+#, php-format
+msgid "Pexalvo Side Cart could not install its included translations in %s. Check this folder's write permissions, then reload this page."
+msgstr ""
+
+#: pexalvo-side-cart.php:48
+msgid "Pexalvo Side Cart requires WooCommerce to be installed and active."
+msgstr ""
+
+#. translators: %s: product name.
+#: templates/cart-content.php:59
+#, php-format
+msgid "Remove %s"
+msgstr ""
+
+#. translators: %s: product name.
+#: templates/cart-content.php:61
+#, php-format
+msgid "Quantity for %s"
+msgstr ""
+
+#: templates/cart-content.php:71
+msgid "Decrease quantity"
+msgstr ""
+
+#: templates/cart-content.php:71
+msgid "Increase quantity"
+msgstr ""
+
+#: templates/cart-content.php:85
+msgid "Free shipping progress"
+msgstr ""
+
+#: templates/cart-content.php:97
+msgid "Choose a recommendation"
+msgstr ""
+
+#. translators: %d: recommendation position in the carousel.
+#: templates/cart-content.php:99
+#, php-format
+msgid "Recommendation %d"
+msgstr ""
+
+#. translators: %d: shipping package number.
+#: templates/cart-content.php:117
+#, php-format
+msgid "Shipping package %d"
+msgstr ""
+
+#: templates/cart-content.php:133
+msgid "Remove coupon"
+msgstr ""
+
+#: templates/side-cart.php:17
+msgid "Close cart"
+msgstr ""

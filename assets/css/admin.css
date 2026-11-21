@@ -293,6 +293,141 @@
   border-color: #5b21b6;
 }
 
+.pexalvo-admin__help {
+  color: #544c61;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 900px;
+}
+
+.pexalvo-settings-group {
+  margin-bottom: 16px;
+  overflow: visible;
+  padding: 0 24px;
+}
+
+.pexalvo-settings-group > summary {
+  color: #43247b;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 600;
+  padding: 22px 0;
+}
+
+.pexalvo-settings-list > .pexalvo-settings-field:first-child {
+  border-top: 0;
+}
+
+.pexalvo-settings-group > summary:focus-visible,
+.pexalvo-admin .nav-tab:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 3px;
+}
+
+.pexalvo-settings-field {
+  border: 0;
+  border-top: 1px solid #eeeaf4;
+  margin: 0;
+  min-width: 0;
+  padding: 20px 0;
+}
+
+.pexalvo-settings-field > legend {
+  color: #302643;
+  float: left;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 2px 26px 10px 0;
+  max-width: 260px;
+  width: 28%;
+}
+
+.pexalvo-settings-values,
+.pexalvo-settings-field > .description {
+  margin-left: calc(28% + 26px);
+}
+
+.pexalvo-settings-value {
+  min-width: 0;
+}
+
+.pexalvo-settings-value > label:not(.screen-reader-text):not(.pexalvo-toggle):not(.pexalvo-color-reset) {
+  color: #655d72;
+  display: block;
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+
+.pexalvo-settings-value input.regular-text,
+.pexalvo-settings-value input.pexalvo-color-field,
+.pexalvo-settings-value select {
+  max-width: 100%;
+  width: 100%;
+}
+
+.pexalvo-settings-value input.pexalvo-color-field {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.pexalvo-settings-value .wp-picker-container,
+.pexalvo-settings-value .wp-picker-input-wrap,
+.pexalvo-settings-value .wp-color-result {
+  max-width: 100%;
+}
+
+.pexalvo-settings-value .wp-picker-container .wp-color-result.button {
+  margin-bottom: 8px;
+}
+
+.pexalvo-settings-value .wp-picker-container {
+  position: relative;
+}
+
+.pexalvo-settings-value .wp-picker-holder {
+  position: absolute;
+  z-index: 10;
+}
+
+.pexalvo-settings-value:last-child .wp-picker-holder {
+  right: 0;
+}
+
+.pexalvo-color-reset {
+  display: block;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.pexalvo-settings-value [hidden] {
+  display: none;
+}
+
+.pexalvo-settings-save {
+  background: #fff;
+  border: 1px solid #e4e0eb;
+  border-radius: 12px;
+  padding: 16px 24px;
+}
+
+.pexalvo-settings-field .description {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (min-width: 783px) and (max-width: 1100px) {
+  .pexalvo-settings-field > legend {
+    float: none;
+    max-width: none;
+    width: auto;
+  }
+  .pexalvo-settings-values,
+  .pexalvo-settings-field > .description {
+    margin-left: 0;
+  }
+}
+
 @media (max-width: 782px) {
   .pexalvo-admin__hero {
     align-items: flex-start;
@@ -321,5 +456,26 @@
 
   .pexalvo-dashboard__grid {
     grid-template-columns: 1fr;
+  }
+
+  .pexalvo-settings-field > legend {
+    float: none;
+    max-width: none;
+    width: auto;
+  }
+
+  .pexalvo-settings-values,
+  .pexalvo-settings-field > .description {
+    margin-left: 0;
+  }
+
+  .pexalvo-settings-group {
+    padding: 0 18px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .pexalvo-settings-list {
+    padding-top: 18px;
   }
 }

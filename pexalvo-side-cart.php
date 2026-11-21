@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Pexalvo Side Cart
- * Description: Side cart for WooCommerce with AJAX updates and coupons. Divi 5 is required to configure the plugin settings.
- * Version: 1.15.32
+ * Description: Side cart for WooCommerce with AJAX, coupons and complete WordPress settings. Optional Divi 5 integration.
+ * Version: 1.16.20
  * Author: pixelmedias.ca
  * Author URI: https://www.pexalvo.com/
  * Text Domain: pexalvo-side-cart
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'PEXALVO_VERSION', '1.15.32' );
+define( 'PEXALVO_VERSION', '1.16.20' );
 define( 'PEXALVO_FILE', __FILE__ );
 define( 'PEXALVO_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PEXALVO_URL', plugin_dir_url( __FILE__ ) );
@@ -27,6 +27,12 @@ define( 'PEXALVO_BASENAME', plugin_basename( __FILE__ ) );
 
 require_once PEXALVO_PATH . 'includes/class-pexalvo-plugin.php';
 require_once PEXALVO_PATH . 'includes/class-pexalvo-divi5.php';
+require_once PEXALVO_PATH . 'includes/class-pexalvo-admin.php';
+require_once PEXALVO_PATH . 'includes/class-pexalvo-translations.php';
+
+register_activation_hook( __FILE__, array( 'PEXALVO_Translations', 'install' ) );
+add_action( 'admin_init', array( 'PEXALVO_Translations', 'maybe_install' ), 0 );
+add_action( 'admin_notices', array( 'PEXALVO_Translations', 'installation_notice' ) );
 
 add_action( 'before_woocommerce_init', static function() {
     if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
@@ -46,5 +52,6 @@ add_action( 'plugins_loaded', static function() {
     }
 
     PEXALVO_Plugin::instance();
+    PEXALVO_Admin::init();
     PEXALVO_Divi5::init();
 } );

@@ -4,7 +4,8 @@
 	var busy = false;
 	var quantityChanges = Object.create( null );
 	var previousFocus = null;
-	var lastExternalAdd = 0;
+	var externalAddVersion = 0;
+	var pendingAutoOpen = false;
 	var externalCartTimer = null;
 	var pendingExternalSync = false;
 	var inertElements = [];
@@ -13,10 +14,22 @@
 	var operationContainer = null;
 	var cartLayoutObserver = null;
 	var cartLayoutFrame = null;
+	var crossSellCarousel = null;
 
 	function root() { return $( '#pexalvo-root' ); }
 	function drawer() { return root().find( '.pexalvo-drawer' ); }
 	function overlay() { return root().find( '.pexalvo-overlay' ); }
+
+	function setupCrossSells() {
+		if ( crossSellCarousel ) crossSellCarousel.destroy();
+		crossSellCarousel = null;
+		var section = root().find( '.pexalvo-cross-sells' )[ 0 ];
+		if ( ! section || typeof window.PEXALVOCrossSells !== 'function' ) return;
+		crossSellCarousel = window.PEXALVOCrossSells( section, {
+			isActive: function () { return root().hasClass( 'is-open' ) && ! busy; },
+			onLayout: scheduleCartLayout
+		} );
+	}
 
 	function cartScrollState() {
 		var content = root().find( '.pexalvo-content' )[ 0 ];
@@ -192,15 +205,17 @@
 		$( 'body' ).addClass( 'pexalvo-no-scroll' );
 		setBackgroundInert( true );
 		updateCartLayout();
+		if ( crossSellCarousel ) crossSellCarousel.sync();
 		window.setTimeout( function () {
 			if ( root().hasClass( 'is-open' ) ) drawer().find( '[data-pexalvo-close]' ).first().trigger( 'focus' );
 		}, 50 );
-		externalCartUpdate();
+		if ( ! window.PEXALVOCartSync || ( ! busy && ! window.PEXALVOCartSync.isFresh() ) ) externalCartUpdate();
 	}
 
 	function closeCart() {
 		if ( ! root().hasClass( 'is-open' ) ) return;
 		root().removeClass( 'is-open' );
+		if ( crossSellCarousel ) crossSellCarousel.sync();
 		drawer().prop( 'inert', true ).attr( 'aria-hidden', 'true' );
 		overlay().prop( 'hidden', true );
 		$( 'body' ).removeClass( 'pexalvo-no-scroll' );
@@ -234,7 +249,7 @@
 
 	function operationScope( control ) {
 		var element = $( control );
-		return element.closest( '.pexalvo-item, .pexalvo-coupon-form, .pexalvo-coupons span, .pexalvo-cross' );
+		return element.closest( '.pexalvo-item, .pexalvo-coupon-form, .pexalvo-coupons span, .pexalvo-cross, .pexalvo-shipping-methods' );
 	}
 
 	function setOperationControls( control, disabled ) {
@@ -279,6 +294,7 @@
 			window.setTimeout( externalCartUpdate, 0 );
 		}
 		if ( ! value ) window.setTimeout( flushQuantityChanges, 0 );
+		if ( crossSellCarousel ) crossSellCarousel.sync();
 	}
 
 	function cartItem( cartKey ) {
@@ -311,7 +327,8 @@
 
 	function focusCouponControl() {
 		if ( ! root().hasClass( 'is-open' ) ) return;
-		var target = root().find( '.pexalvo-coupon-form [name="coupon"], .pexalvo-checkout, [data-pexalvo-close]' ).filter( ':visible:not(:disabled)' ).first();
+		var target = root().find( '.pexalvo-coupon-form [name="coupon"]' ).filter( ':visible:not(:disabled)' ).first();
+		if ( ! target.length ) target = root().find( '.pexalvo-checkout, [data-pexalvo-close]' ).filter( ':visible:not(:disabled)' ).first();
 		if ( target.length ) target.trigger( 'focus' );
 	}
 
@@ -368,6 +385,24 @@
 		if ( window.wc_cart_fragments_params && ! applyClassicFragments( data ) ) $( document.body ).trigger( 'wc_fragment_refresh' );
 	}
 
+	function refreshClassicPages() {
+		if ( isVisualBuilderCanvas() ) return;
+		var checkout = $( 'form.checkout' ).length;
+		if ( ! checkout && ! $( '.woocommerce-cart-form' ).length ) return;
+		// Checkout serializes its shipping fields. Mirror confirmed choices before
+		// asking WooCommerce to render its own cart/order review from the session.
+		root().find( '.pexalvo-shipping-methods' ).each( function () {
+			var group = $( this );
+			var packageId = Number( group.attr( 'data-pexalvo-package' ) );
+			var chosen = group.attr( 'data-chosen-rate' );
+			if ( chosen ) $( 'input[name="shipping_method[' + packageId + ']"], select[name="shipping_method[' + packageId + ']"]' ).each( function () {
+				if ( this.type === 'radio' ) this.checked = this.value === chosen;
+				else $( this ).val( chosen );
+			} );
+		} );
+		$( document.body ).trigger( checkout ? 'update_checkout' : 'wc_update_cart' );
+	}
+
 	function replaceCartContent( html, context ) {
 		var scrollState = cartScrollState();
 		var input = root().find( '.pexalvo-coupon-form [name="coupon"]' )[ 0 ];
@@ -378,10 +413,12 @@
 		var direction = focused ? input.selectionDirection : null;
 		// Clear only the code just applied successfully, not a newer draft.
 		var clear = context && context.submittedCoupon === draft.trim();
+		if ( crossSellCarousel ) { crossSellCarousel.destroy(); crossSellCarousel = null; }
 		root().find( '.pexalvo-content' ).html( html );
+		var replacement = root().find( '.pexalvo-coupon-form [name="coupon"]' )[ 0 ];
+		setupCrossSells();
 		observeCartLayout();
 		updateCartLayout( scrollState );
-		var replacement = root().find( '.pexalvo-coupon-form [name="coupon"]' )[ 0 ];
 		if ( ! input || ! replacement ) return;
 		replacement.value = clear ? '' : draft;
 		if ( focused && root().hasClass( 'is-open' ) ) {
@@ -394,11 +431,13 @@
 
 	function applyCartResponse( response, refreshFragments, context ) {
 		if ( ! response || ! response.success || ! response.data ) {
+			if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.invalidate();
 			notice( response && response.data && response.data.message ? response.data.message : PEXALVO.i18n.error, true, Boolean( response && response.data && response.data.message ), false, context && context.noticeType );
 			return false;
 		}
 		if ( response.data.nonce ) PEXALVO.nonce = response.data.nonce;
-		if ( typeof response.data.html !== 'undefined' ) replaceCartContent( response.data.html, context );
+		if ( typeof response.data.html !== 'undefined' && ( ! window.PEXALVOCartSync || window.PEXALVOCartSync.shouldRender( response.data.html, context ) ) ) replaceCartContent( response.data.html, context );
+		if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.confirm( response.data );
 		// A response replaces every row; retain edits still waiting to be sent.
 		Object.keys( quantityChanges ).forEach( function ( cartKey ) {
 			cartItem( cartKey ).find( '[data-pexalvo-qty]' ).val( quantityChanges[ cartKey ].quantity );
@@ -407,18 +446,26 @@
 		if ( typeof response.data.total !== 'undefined' ) $( '.pexalvo-launcher-total' ).html( response.data.total );
 		broadcastBuilderCartState();
 		notice( response.data.message || ( context && context.successMessage ) || '', false, true, false, context && context.noticeType );
-		if ( refreshFragments ) refreshClassicFragments( response.data );
+		if ( refreshFragments ) {
+			if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.publish();
+			refreshClassicFragments( response.data );
+			refreshClassicPages();
+		}
 		return true;
 	}
 
 	function request( action, data, refreshFragments, context, continueBusy ) {
 		if ( busy && ! continueBusy ) return $.Deferred().reject().promise();
+		var addVersion = externalAddVersion;
+		if ( window.PEXALVOCartSync && action !== 'pexalvo_refresh' ) window.PEXALVOCartSync.invalidate();
 		if ( ! continueBusy ) setBusy( true, context && context.control );
+		var url = PEXALVO.cartAjaxUrls && typeof PEXALVO.cartAjaxUrls[ action ] === 'string' && PEXALVO.cartAjaxUrls[ action ]
+			? PEXALVO.cartAjaxUrls[ action ] : PEXALVO.ajaxUrl;
 		data = data || {};
 		data.action = action;
 		data.nonce = PEXALVO.nonce;
 		if ( refreshFragments && window.wc_cart_fragments_params ) data.include_fragments = '1';
-		return $.post( PEXALVO.ajaxUrl, data )
+		return $.post( url, data )
 			.then( null, function ( xhr ) {
 				// Cached pages can contain expired nonces. Recover only a read,
 				// never replay a cart mutation whose result may be uncertain.
@@ -430,17 +477,19 @@
 					var nonce = fragment && $( $.parseHTML( fragment, document, false ) ).filter( 'span.pexalvo-cart-nonce' ).attr( 'data-nonce' );
 					if ( ! nonce ) return $.Deferred().reject( xhr ).promise();
 					PEXALVO.nonce = data.nonce = nonce;
-					return $.post( PEXALVO.ajaxUrl, data );
+					return $.post( url, data );
 				} );
 			} )
 			.done( function ( response ) {
 				if ( ! applyCartResponse( response, Boolean( refreshFragments ), context ) ) {
 					rollback( context );
-				} else if ( context && typeof context.afterSuccess === 'function' ) {
-					window.setTimeout( context.afterSuccess, 0 );
+				} else {
+					syncAutoOpen( response.data, addVersion );
+					if ( context && typeof context.afterSuccess === 'function' ) window.setTimeout( context.afterSuccess, 0 );
 				}
 			} )
 			.fail( function ( xhr ) {
+				if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.invalidate();
 				var error = requestError( xhr );
 				rollback( context );
 				notice( error.message, true, error.allowHtml, false, context && context.noticeType );
@@ -454,6 +503,7 @@
 			rollback( context );
 			return Promise.resolve( false );
 		}
+		if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.invalidate();
 		adapter = window.PEXALVOBlocksCartAdapter ? window.PEXALVOBlocksCartAdapter.create() : null;
 		mutation = adapter ? adapter.mutate( operation, args, { refreshCart: true } ) : null;
 		if ( ! mutation || ! mutation.supported ) return request( fallbackAction, fallbackData, true, context );
@@ -475,21 +525,30 @@
 		return PEXALVO && ( PEXALVO.autoOpen === true || PEXALVO.autoOpen === 1 || PEXALVO.autoOpen === '1' || PEXALVO.autoOpen === 'yes' );
 	}
 
+	function syncAutoOpen( data, addVersion ) {
+		// The live response also refreshes settings embedded in cached pages.
+		if ( typeof data.auto_open === 'boolean' ) PEXALVO.autoOpen = data.auto_open;
+		var added = pendingAutoOpen && addVersion === externalAddVersion;
+		if ( ! added && data.open_after_add !== true ) return;
+		if ( added ) pendingAutoOpen = false;
+		if ( autoOpenEnabled() && ! isVisualBuilderCanvas() ) openCart();
+	}
+
 	function externalAdd( event ) {
 		// Store-backed additions already received their cart data. Share the
 		// adapter's ownership window so a recommendation does not refresh twice.
 		if ( event && event.type === 'wc-blocks_added_to_cart' && event.detail && event.detail.preserveCartData === true
 			&& window.PEXALVOBlocksCartAdapter && typeof window.PEXALVOBlocksCartAdapter.notifyExternalChange === 'function'
 			&& window.PEXALVOBlocksCartAdapter.notifyExternalChange( externalAdd ) ) return;
-		var now = Date.now();
-		// Coalesce notifications, but never discard a distinct cart change.
+		// Open only after a read started after this add has confirmed its cart
+		// and the current setting. Duplicate WooCommerce events share that read.
+		externalAddVersion++;
+		pendingAutoOpen = true;
 		externalCartUpdate();
-		if ( now - lastExternalAdd < 500 ) return;
-		lastExternalAdd = now;
-		if ( autoOpenEnabled() ) openCart();
 	}
 
 	function externalCartUpdate() {
+		if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.invalidate();
 		window.clearTimeout( externalCartTimer );
 		externalCartTimer = window.setTimeout( function () {
 			if ( busy ) pendingExternalSync = true;
@@ -548,7 +607,7 @@
 	} );
 
 	$( document.body ).on( 'added_to_cart', externalAdd );
-	$( document.body ).on( 'removed_from_cart updated_wc_div updated_cart_totals', externalCartUpdate );
+	$( document.body ).on( 'removed_from_cart updated_wc_div updated_cart_totals updated_checkout updated_shipping_method', externalCartUpdate );
 	document.body.addEventListener( 'wc-blocks_added_to_cart', externalAdd );
 	document.body.addEventListener( 'wc-blocks_store_sync_required', externalCartUpdate );
 	if ( ! watchBlocksCart() ) window.addEventListener( 'load', watchBlocksCart, { once: true } );
@@ -577,7 +636,11 @@
 		updateCartLayout();
 	} );
 
-	function activateSlide( section, index ) {
+	function activateSlide( section, index, direction ) {
+		if ( crossSellCarousel && crossSellCarousel.element === section[ 0 ] ) {
+			crossSellCarousel.activate( index, true, direction );
+			return;
+		}
 		var slides = section.find( '[data-pexalvo-slide]' );
 		var dots = section.find( '[data-pexalvo-dot]' );
 		var total = slides.length;
@@ -599,7 +662,7 @@
 		dots = $( this ).closest( '.pexalvo-cross-dots' ).find( '[data-pexalvo-dot]' );
 		index = dots.index( this );
 		next = ( index + ( event.key === 'ArrowRight' ? 1 : -1 ) + dots.length ) % dots.length;
-		activateSlide( $( this ).closest( '.pexalvo-cross-sells' ), next );
+		activateSlide( $( this ).closest( '.pexalvo-cross-sells' ), next, event.key === 'ArrowRight' ? 1 : -1 );
 		dots.eq( next ).trigger( 'focus' );
 	} );
 
@@ -622,10 +685,35 @@
 		if ( Math.abs( deltaX ) < 35 || Math.abs( deltaX ) <= Math.abs( deltaY ) ) return;
 		event.preventDefault();
 		active = Number( section.find( '[data-pexalvo-dot][aria-pressed="true"]' ).data( 'pexalvo-dot' ) ) || 0;
-		activateSlide( section, active + ( deltaX < 0 ? 1 : -1 ) );
+		activateSlide( section, active + ( deltaX < 0 ? 1 : -1 ), deltaX < 0 ? 1 : -1 );
 	}, { passive: false } );
 
 	document.addEventListener( 'touchcancel', function () { swipe.track = null; }, { passive: true } );
+
+	$( document ).on( 'change', '[data-pexalvo-shipping]', function () {
+		var input = $( this );
+		var group = input.closest( '.pexalvo-shipping-methods' );
+		var packageId = Number( group.attr( 'data-pexalvo-package' ) );
+		var rateId = String( input.val() );
+		function currentGroup() {
+			return root().find( '.pexalvo-shipping-methods' ).filter( function () {
+				return Number( $( this ).attr( 'data-pexalvo-package' ) ) === packageId;
+			} );
+		}
+		function restoreChoice() {
+			var current = currentGroup();
+			var chosen = current.attr( 'data-chosen-rate' );
+			current.find( '[data-pexalvo-shipping]' ).val( chosen );
+		}
+		mutateCart( 'selectShipping', [ rateId, packageId ], 'pexalvo_select_shipping', { package_id: packageId, rate_id: rateId }, {
+			control: this,
+			rollback: restoreChoice,
+			afterSuccess: function () {
+				restoreChoice();
+				if ( root().hasClass( 'is-open' ) ) currentGroup().find( '[data-pexalvo-shipping]' ).trigger( 'focus' );
+			}
+		} );
+	} );
 
 	$( document ).on( 'click', '[data-pexalvo-inc],[data-pexalvo-dec]', function () {
 		var item = $( this ).closest( '.pexalvo-item' );
@@ -698,8 +786,14 @@
 
 	$( broadcastBuilderCartState );
 	$( function () {
+		setupCrossSells();
 		observeCartLayout();
 		updateCartLayout();
-		if ( root().length && ! isVisualBuilderCanvas() ) externalCartUpdate();
+		if ( root().length && ! isVisualBuilderCanvas() ) {
+			if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.watch( externalCartUpdate, function () {
+				if ( ! busy && ! window.PEXALVOCartSync.isFresh() ) externalCartUpdate();
+			} );
+			externalCartUpdate();
+		}
 	} );
 }( jQuery, window, document ) );

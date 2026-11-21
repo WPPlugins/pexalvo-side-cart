@@ -10,7 +10,6 @@ final class PEXALVO_Divi5 {
         add_action( 'wp_ajax_pexalvo_divi_get_settings', array( __CLASS__, 'ajax_get_settings' ) );
         add_action( 'wp_ajax_pexalvo_divi_save_settings', array( __CLASS__, 'ajax_save_settings' ) );
         add_filter( 'divi_visual_builder_settings_data', array( __CLASS__, 'visual_builder_settings_data' ), 20 );
-        add_action( 'admin_notices', array( __CLASS__, 'dependency_notice' ) );
         add_filter( 'plugin_action_links_' . PEXALVO_BASENAME, array( __CLASS__, 'action_links' ) );
     }
 
@@ -78,12 +77,14 @@ final class PEXALVO_Divi5 {
             'Elements' => __( 'Elements', 'pexalvo-side-cart' ),
             'Show floating button' => __( 'Show floating button', 'pexalvo-side-cart' ),
             'Show coupon field' => __( 'Show coupon field', 'pexalvo-side-cart' ),
-            'Show free shipping progress from WooCommerce zones' => __( 'Show free shipping progress from WooCommerce zones', 'pexalvo-side-cart' ),
+            'Show progress toward free shipping' => __( 'Show progress toward free shipping', 'pexalvo-side-cart' ),
             'Show cross-sells' => __( 'Show cross-sells', 'pexalvo-side-cart' ),
-            'AJAX add for simple recommendations' => __( 'AJAX add for simple recommendations', 'pexalvo-side-cart' ),
+            'AJAX add for simple cross-sells' => __( 'AJAX add for simple cross-sells', 'pexalvo-side-cart' ),
             'Cart and promotions' => __( 'Cart and promotions', 'pexalvo-side-cart' ),
             'Free shipping threshold' => __( 'Free shipping threshold', 'pexalvo-side-cart' ),
-            'Number of recommendations' => __( 'Number of recommendations', 'pexalvo-side-cart' ),
+            'Number of cross-sells' => __( 'Number of cross-sells', 'pexalvo-side-cart' ),
+            'Automatically rotate cross-sells' => __( 'Automatically rotate cross-sells', 'pexalvo-side-cart' ),
+            'Animate cross-sells in manual mode' => __( 'Animate cross-sells in manual mode', 'pexalvo-side-cart' ),
             'Automatic gift' => __( 'Automatic gift', 'pexalvo-side-cart' ),
             'Enable automatic gift' => __( 'Enable automatic gift', 'pexalvo-side-cart' ),
             'Gift product ID' => __( 'Gift product ID', 'pexalvo-side-cart' ),
@@ -97,9 +98,9 @@ final class PEXALVO_Divi5 {
             'Coupon title' => __( 'Coupon title', 'pexalvo-side-cart' ),
             'Coupon field text' => __( 'Coupon field text', 'pexalvo-side-cart' ),
             'Coupon button' => __( 'Coupon button', 'pexalvo-side-cart' ),
-            'Recommendations title' => __( 'Recommendations title', 'pexalvo-side-cart' ),
-            'Add button' => __( 'Add button', 'pexalvo-side-cart' ),
-            'Select options button' => __( 'Select options button', 'pexalvo-side-cart' ),
+            'Cross-sells title' => __( 'Cross-sells title', 'pexalvo-side-cart' ),
+            'Cross-sell add button' => __( 'Cross-sell add button', 'pexalvo-side-cart' ),
+            'Cross-sell options button' => __( 'Cross-sell options button', 'pexalvo-side-cart' ),
             'Shipping label' => __( 'Shipping label', 'pexalvo-side-cart' ),
             'Total label' => __( 'Total label', 'pexalvo-side-cart' ),
             'Discount label' => __( 'Discount label', 'pexalvo-side-cart' ),
@@ -224,22 +225,6 @@ final class PEXALVO_Divi5 {
                 'message'  => __( 'Global settings saved.', 'pexalvo-side-cart' ),
             )
         );
-    }
-
-    public static function dependency_notice() {
-        $screen = get_current_screen();
-        if ( ! $screen || 'woocommerce_page_pexalvo-side-cart' !== $screen->id ) {
-            return;
-        }
-        if ( ! current_user_can( 'activate_plugins' ) || ! class_exists( 'WooCommerce' ) ) {
-            return;
-        }
-
-        if ( ! self::is_divi_active() ) {
-            echo '<div class="notice notice-warning"><p>' . esc_html__( 'Pexalvo Side Cart works as a WooCommerce cart, but the “Pexalvo Side Cart” module requires Divi 5 to be active.', 'pexalvo-side-cart' ) . '</p></div>';
-        } elseif ( ! self::is_divi5_active() ) {
-            echo '<div class="notice notice-warning"><p>' . esc_html__( 'The cart remains active, but the “Pexalvo Side Cart” module requires the Divi 5 Builder to be enabled.', 'pexalvo-side-cart' ) . '</p></div>';
-        }
     }
 
     public static function action_links( $links ) {
