@@ -6,16 +6,17 @@ defined( 'ABSPATH' ) || exit;
 use ET\Builder\Framework\DependencyManagement\Interfaces\DependencyInterface;
 use ET\Builder\Framework\Utility\HTMLUtility;
 use ET\Builder\FrontEnd\Module\Style;
+use ET\Builder\Packages\Module\Layout\Components\ModuleElements\ModuleElements;
 use ET\Builder\Packages\Module\Module;
 use ET\Builder\Packages\Module\Options\Element\ElementClassnames;
 use ET\Builder\Packages\ModuleLibrary\ModuleRegistration;
 
 final class WooSideCartModule implements DependencyInterface {
-    public function load() {
+    public function load(): void {
         add_action( 'init', array( __CLASS__, 'register_module' ) );
     }
 
-    public static function register_module() {
+    public static function register_module(): void {
         ModuleRegistration::register_module(
             dirname( __DIR__ ) . '/visual-builder/src',
             array(
@@ -24,7 +25,8 @@ final class WooSideCartModule implements DependencyInterface {
         );
     }
 
-    public static function module_styles( $args ) {
+    /** @param array<string, mixed> $args */
+    public static function module_styles( $args ): void {
         $elements = $args['elements'];
         Style::add(
             array(
@@ -48,11 +50,13 @@ final class WooSideCartModule implements DependencyInterface {
         );
     }
 
-    public static function module_script_data( $args ) {
+    /** @param array{elements:ModuleElements} $args */
+    public static function module_script_data( $args ): void {
         $args['elements']->script_data( array( 'attrName' => 'module' ) );
     }
 
-    public static function module_classnames( $args ) {
+    /** @param array<string, mixed> $args */
+    public static function module_classnames( $args ): void {
         $args['classnamesInstance']->add(
             ElementClassnames::classnames(
                 array(
@@ -62,7 +66,13 @@ final class WooSideCartModule implements DependencyInterface {
         );
     }
 
-    public static function render_callback( $attrs, $content, $block, $elements ) {
+    /**
+     * @param array<string, mixed> $attrs
+     * @param string $content
+     * @param \WP_Block $block
+     * @param ModuleElements $elements
+     */
+    public static function render_callback( $attrs, $content, $block, $elements ): string {
         $launcher = \PEXALVO_Plugin::instance()->launcher_shortcode();
         $inner    = HTMLUtility::render(
             array(

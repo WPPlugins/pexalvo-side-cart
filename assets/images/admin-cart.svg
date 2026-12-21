@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="58 0 837 450">
+  <!-- Side Cart artwork from the Pexalvo Style 01 banner, sized for the admin header. -->
+  <defs>
+    <path id="spark" d="M0-26Q3-3 23 0Q3 3 0 26Q-3 3-23 0Q-3-3 0-26Z"/>
+  </defs>
+  <g fill="#7c3aed">
+    <use href="#spark" transform="translate(105 172) scale(1.3)"/>
+    <use href="#spark" transform="translate(159 96) scale(.6)" fill="#20124d"/>
+  </g>
+  <g fill="#20124d">
+    <use href="#spark" transform="translate(845 265) scale(1.05)"/>
+    <use href="#spark" transform="translate(870 203) scale(.48)" fill="#7c3aed"/>
+  </g>
+  <g transform="translate(111 -34)" stroke="#20124d" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(85 81)">
+      <rect y="8" width="294" height="290" rx="22" fill="#20124d"/>
+      <rect width="294" height="290" rx="22" fill="white"/>
+      <path d="M1 46H293"/>
+      <g stroke="none" fill="#20124d">
+        <circle cx="26" cy="24" r="6"/><circle cx="46" cy="24" r="6"/><circle cx="66" cy="24" r="6"/>
+      </g>
+      <path d="M109 77 72 89 49 129 76 143 89 123V207H198V123L213 143 238 129 214 89 177 77Q145 105 109 77Z" fill="#ffb067"/>
+      <path d="M110 78Q139 127 177 78" fill="none" stroke-width="5"/>
+      <use href="#spark" transform="translate(163 143) scale(.65)" fill="white"/>
+      <path d="M32 237H140M32 261H93" stroke-width="9"/>
+      <rect x="197" y="230" width="63" height="33" rx="16" stroke="none" fill="#7c3aed"/>
+    </g>
+    <g transform="translate(337 127)">
+      <rect y="8" width="258" height="296" rx="22" fill="#20124d"/>
+      <rect width="258" height="296" rx="22" fill="#e8e0ff"/>
+      <path d="M1 46H257"/>
+      <g stroke="none" fill="#20124d">
+        <circle cx="26" cy="24" r="6"/><circle cx="46" cy="24" r="6"/><circle cx="66" cy="24" r="6"/>
+        <rect x="21" y="67" width="68" height="68" rx="12" fill="#ffb067"/>
+        <path d="M47 81 34 87 30 98 39 104 43 99V120H68V99L72 104 81 98 76 87 64 81Q55 92 47 81" fill="white"/>
+        <rect x="21" y="151" width="68" height="68" rx="12" fill="#baacff"/>
+        <path d="M32 177H69V195Q69 205 50 205T32 195Z" fill="white"/>
+        <rect x="21" y="237" width="214" height="39" rx="19.5" fill="#7c3aed"/>
+      </g>
+      <path d="M112 80H225M112 101H167M112 165H225M112 186H167" stroke-width="9"/>
+      <path d="M69 179Q87 179 73 191H69M95 256H156L146 247M156 256 146 266" stroke-width="6" stroke="white" fill="none"/>
+    </g>
+    <g transform="translate(294 363) rotate(-8)">
+      <path d="M-55-32H55L64 70H-64Z" fill="#ffde83"/>
+      <path d="M-24-17V-42A24 24 0 0 1 24-42V-17" stroke-width="9" fill="none"/>
+      <use href="#spark" transform="translate(0 23) scale(.85)" fill="#20124d"/>
+    </g>
+    <g transform="translate(584 130)">
+      <circle r="49" fill="#76e5bf"/>
+      <path d="M-19 0 -6 13 21-14" stroke-width="10" fill="none"/>
+    </g>
+  </g>
+</svg>

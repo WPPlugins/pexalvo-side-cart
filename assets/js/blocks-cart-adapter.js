@@ -4,7 +4,7 @@
 	var methods = {
 		removeItem: 'removeItemFromCart',
 		addItem: 'addItemToCart',
-		changeQuantity: 'changeCartItemQuantity',
+		changeQuantity: 'applyExtensionCartUpdate',
 		applyCoupon: 'applyCoupon',
 		removeCoupon: 'removeCoupon',
 		selectShipping: 'selectShippingRate'
@@ -55,7 +55,15 @@
 				var result;
 				if ( ownsSync ) pendingOwnedMutations += 1;
 				try {
-					result = actions[ method ].apply( actions, args );
+					if ( operation === 'changeQuantity' ) {
+						result = actions[ method ]( {
+							namespace: 'pexalvo-side-cart',
+							data: { cart_key: args[ 0 ], qty: args[ 1 ] },
+							overwriteDirtyCustomerData: false
+						} );
+					} else {
+						result = actions[ method ].apply( actions, args );
+					}
 				} catch ( error ) {
 					if ( ownsSync ) finishOwnedMutation( false );
 					return { supported: true, result: Promise.reject( error ) };
@@ -115,5 +123,13 @@
 		} );
 	}
 
-	window.PEXALVOBlocksCartAdapter = Object.freeze( { create: create, watch: watch, notifyExternalChange: notifyExternalChange } );
+	function invalidate() {
+		var store = window.wc && window.wc.wcBlocksData && window.wc.wcBlocksData.cartStore;
+		var data = window.wp && window.wp.data;
+		if ( ! store || ! data || ! data.dispatch ) return;
+		var actions = data.dispatch( store );
+		if ( actions && actions.invalidateResolutionForStoreSelector ) actions.invalidateResolutionForStoreSelector( 'getCartData' );
+	}
+
+	window.PEXALVOBlocksCartAdapter = Object.freeze( { invalidate: invalidate, create: create, watch: watch, notifyExternalChange: notifyExternalChange } );
 }( window ) );

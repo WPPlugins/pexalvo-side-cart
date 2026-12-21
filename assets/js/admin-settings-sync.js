@@ -36,6 +36,48 @@
             fields.push( entry );
         } );
 
+        var pending = $( '.pexalvo-admin__dirty' );
+        var emptyPreview = form.find( '.pexalvo-preview__empty-icon' )[0];
+        var emptyStyle = emptyPreview && { color: emptyPreview.style.color, backgroundColor: emptyPreview.style.backgroundColor };
+
+        function previewColor( key, property, fallback ) {
+            var control = form.find( '#pexalvo-setting-' + key );
+            var reset = control.closest( 'fieldset' ).find( '.pexalvo-color-reset input' ).prop( 'checked' );
+            var value = control.val().trim();
+            if ( /^[a-f\d]{3,8}$/i.test( value ) ) value = '#' + value;
+            // A blank Divi-linked field preserves its resolved color unless explicitly reset.
+            if ( ! value && control.attr( 'placeholder' ) && ! reset ) value = emptyStyle[ property ];
+            emptyPreview.style[ property ] = ! reset && value && CSS.supports( 'color', value ) ? value : fallback;
+        }
+
+        function updateForm() {
+            if ( emptyPreview ) {
+                var selected = form.find( '#pexalvo-setting-launcher_icon' ).val();
+                emptyPreview.querySelectorAll( '[data-empty-icon]' ).forEach( function ( icon ) {
+                    icon.hidden = icon.dataset.emptyIcon !== selected;
+                } );
+                previewColor( 'empty_icon_color', 'color', '#111111' );
+                previewColor( 'empty_icon_bg', 'backgroundColor', '#f5f5f5' );
+            }
+            pending.prop( 'hidden', ! fields.some( dirty ) );
+            // Only the dependent options collapse. Keep their saved values and local edits.
+            [ 'gift_enabled', 'show_cross_sells' ].forEach( function ( key ) {
+                var control = form.find( '#pexalvo-setting-' + key );
+                if ( control.length ) {
+                    control.closest( '[data-pexalvo-key]' ).nextAll( '[data-pexalvo-key]' )
+                        .prop( 'hidden', ! control.prop( 'checked' ) );
+                }
+            } );
+        }
+        form.on( 'input change', updateForm );
+        form[0].addEventListener( 'invalid', function ( event ) {
+            var group = event.target.closest( 'details' );
+            if ( group ) group.open = true;
+            var row = event.target.closest( '[data-pexalvo-key]' );
+            if ( row ) row.hidden = false;
+        }, true );
+        updateForm();
+
         function applySettings( settings ) {
             fields.forEach( function ( entry ) {
                 if ( ! Object.prototype.hasOwnProperty.call( settings, entry.key ) ) return;
@@ -56,6 +98,7 @@
                 // the latest server value rather than an obsolete form.
                 entry.baseline = next;
             } );
+            updateForm();
         }
 
         function refreshSettings() {
@@ -92,6 +135,7 @@
             disabledForSubmit.forEach( function ( input ) { input.disabled = false; } );
             disabledForSubmit = [];
             submitting = false;
+            updateForm();
             refreshSettings();
         } );
     } );

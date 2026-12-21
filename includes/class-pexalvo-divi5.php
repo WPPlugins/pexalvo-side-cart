@@ -2,9 +2,9 @@
 defined( 'ABSPATH' ) || exit;
 
 final class PEXALVO_Divi5 {
-    private static $module_loaded = false;
+    private static bool $module_loaded = false;
 
-    public static function init() {
+    public static function init(): void {
         add_action( 'after_setup_theme', array( __CLASS__, 'load_module' ), 20 );
         add_action( 'divi_visual_builder_assets_before_enqueue_scripts', array( __CLASS__, 'visual_builder_assets' ) );
         add_action( 'wp_ajax_pexalvo_divi_get_settings', array( __CLASS__, 'ajax_get_settings' ) );
@@ -13,7 +13,11 @@ final class PEXALVO_Divi5 {
         add_filter( 'plugin_action_links_' . PEXALVO_BASENAME, array( __CLASS__, 'action_links' ) );
     }
 
-    public static function visual_builder_settings_data( $settings ) {
+    /**
+     * @param array<string, mixed> $settings
+     * @return array<string, mixed>
+     */
+    public static function visual_builder_settings_data( $settings ): array {
         $switched = switch_to_locale( get_user_locale() );
         try {
             $translations = self::builder_i18n();
@@ -31,19 +35,11 @@ final class PEXALVO_Divi5 {
         return $settings;
     }
 
-    public static function is_divi_active() {
-        $theme = wp_get_theme();
-        return 'Divi' === $theme->get_template()
-            || 'Divi' === $theme->get( 'Name' )
-            || defined( 'ET_BUILDER_PLUGIN_ACTIVE' )
-            || function_exists( 'et_builder_d5_enabled' );
-    }
-
-    public static function is_divi5_active() {
+    public static function is_divi5_active(): bool {
         return function_exists( 'et_builder_d5_enabled' ) && et_builder_d5_enabled();
     }
 
-    public static function load_module() {
+    public static function load_module(): void {
         if ( self::$module_loaded || ! self::is_divi5_active() ) {
             return;
         }
@@ -61,7 +57,8 @@ final class PEXALVO_Divi5 {
         self::$module_loaded = true;
     }
 
-    private static function builder_i18n() {
+    /** @return array<string, string> */
+    private static function builder_i18n(): array {
         return array(
             'AJAX configuration is unavailable. Reload the Builder and try again.' => __( 'AJAX configuration is unavailable. Reload the Builder and try again.', 'pexalvo-side-cart' ),
             'Pexalvo Side Cart' => __( 'Pexalvo Side Cart', 'pexalvo-side-cart' ),
@@ -115,6 +112,8 @@ final class PEXALVO_Divi5 {
             'Left' => __( 'Left', 'pexalvo-side-cart' ),
             'Drawer width (px)' => __( 'Drawer width (px)', 'pexalvo-side-cart' ),
             'Primary color' => __( 'Primary color', 'pexalvo-side-cart' ),
+            'Empty cart' => __( 'Empty cart', 'pexalvo-side-cart' ),
+            'Circle background' => __( 'Circle background', 'pexalvo-side-cart' ),
             'Launcher' => __( 'Launcher', 'pexalvo-side-cart' ),
             'Background' => __( 'Background', 'pexalvo-side-cart' ),
             'Icon and price color' => __( 'Icon and price color', 'pexalvo-side-cart' ),
@@ -130,7 +129,6 @@ final class PEXALVO_Divi5 {
             'Counter text' => __( 'Counter text', 'pexalvo-side-cart' ),
             'Floating button' => __( 'Floating button', 'pexalvo-side-cart' ),
             'Icon color' => __( 'Icon color', 'pexalvo-side-cart' ),
-            'Icon' => __( 'Icon', 'pexalvo-side-cart' ),
             'Icon size (px)' => __( 'Icon size (px)', 'pexalvo-side-cart' ),
             'Button size (px)' => __( 'Button size (px)', 'pexalvo-side-cart' ),
             'Cross-sells' => __( 'Cross-sells', 'pexalvo-side-cart' ),
@@ -154,7 +152,7 @@ final class PEXALVO_Divi5 {
         );
     }
 
-    public static function visual_builder_assets() {
+    public static function visual_builder_assets(): void {
         if ( ! self::is_divi5_active() || ! class_exists( '\\ET\\Builder\\VisualBuilder\\Assets\\PackageBuildManager' ) ) {
             return;
         }
@@ -188,6 +186,7 @@ final class PEXALVO_Divi5 {
         );
     }
 
+    /** @return void */
     public static function ajax_get_settings() {
         check_ajax_referer( 'pexalvo_divi_settings', 'nonce' );
 
@@ -203,6 +202,7 @@ final class PEXALVO_Divi5 {
         );
     }
 
+    /** @return void */
     public static function ajax_save_settings() {
         check_ajax_referer( 'pexalvo_divi_settings', 'nonce' );
 
@@ -227,7 +227,11 @@ final class PEXALVO_Divi5 {
         );
     }
 
-    public static function action_links( $links ) {
+    /**
+     * @param array<int|string, string> $links
+     * @return array<int|string, string>
+     */
+    public static function action_links( $links ): array {
         array_unshift( $links, '<a href="' . esc_url( admin_url( 'admin.php?page=pexalvo-side-cart' ) ) . '">' . esc_html__( 'Dashboard', 'pexalvo-side-cart' ) . '</a>' );
         return $links;
     }

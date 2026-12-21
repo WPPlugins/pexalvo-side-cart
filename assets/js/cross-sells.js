@@ -24,9 +24,9 @@
     var listeners = [];
     if ( active < 0 ) active = 0;
 
-    function listen( target, name, callback ) {
-        target.addEventListener( name, callback );
-        listeners.push( function () { target.removeEventListener( name, callback ); } );
+    function listen( target, name, callback, capture ) {
+        target.addEventListener( name, callback, capture );
+        listeners.push( function () { target.removeEventListener( name, callback, capture ); } );
     }
 
     function clearTimer() {
@@ -38,6 +38,7 @@
         var focused = document.activeElement;
         return ! destroyed && automatic && slides.length > 1 && ! hovered
             && ! document.hidden && ! ( reduced && reduced.matches ) && section.isConnected
+            && ! slides[ active ].querySelector( 'details[open]' )
             && ( ! section.contains( focused ) || pointerFocus )
             && ( ! options.isActive || options.isActive() );
     }
@@ -94,11 +95,12 @@
         if ( previous === active ) { schedule(); return; }
         var outgoing = slides[ previous ];
         var incoming = slides[ active ];
-        var width = track ? track.getBoundingClientRect().width : 0;
-        var useMotion = ( animated || automatic ) && ! ( reduced && reduced.matches ) && ! document.hidden
+        var canAnimate = track && ( animated || automatic ) && ! ( reduced && reduced.matches ) && ! document.hidden;
+        var width = canAnimate ? track.getBoundingClientRect().width : 0;
+        var useMotion = width > 0
             && ( ! options.isActive || options.isActive() )
-            && width > 0 && typeof incoming.animate === 'function' && typeof outgoing.animate === 'function';
-        var oldHeight = outgoing.getBoundingClientRect().height;
+            && typeof incoming.animate === 'function' && typeof outgoing.animate === 'function';
+        var oldHeight = useMotion ? outgoing.getBoundingClientRect().height : 0;
         showActive();
         if ( ! useMotion ) { layout(); schedule(); return; }
 
@@ -140,6 +142,8 @@
         schedule();
     }
 
+    // A shopper can leave the card with the pointer while still choosing a variation.
+    listen( section, 'toggle', schedule, true );
     listen( section, 'mouseenter', function () { hovered = true; schedule(); } );
     listen( section, 'mouseleave', function () { hovered = false; schedule(); } );
     listen( document, 'pointerdown', function () { pointerFocus = true; schedule(); } );

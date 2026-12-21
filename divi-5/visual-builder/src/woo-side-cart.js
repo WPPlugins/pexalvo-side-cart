@@ -133,6 +133,10 @@
       ['width', 'Drawer width (px)', 'number', { min: 300, max: 700, responsive: true }],
       ['accent_color', 'Primary color', 'color', { responsive: true }]
     ] },
+    { slug: 'pexalvoEmptyCart', panel: 'design', priority: 7, label: 'Empty cart', fields: [
+      ['empty_icon_color', 'Icon color', 'color', { responsive: true }],
+      ['empty_icon_bg', 'Circle background', 'color', { responsive: true }]
+    ] },
     { slug: 'pexalvoLauncher', panel: 'design', priority: 10, label: 'Launcher', fields: [
       ['launcher_background', 'Background', 'color', { responsive: true, hoverKey: 'launcher_hover' }],
       ['launcher_foreground', 'Icon and price color', 'color', { responsive: true }],
@@ -150,7 +154,6 @@
       ['floating_foreground', 'Icon color', 'color', { responsive: true }],
       ['floating_badge_bg', 'Counter background', 'color', { responsive: true }],
       ['floating_badge_text', 'Counter text', 'color', { responsive: true }],
-      ['floating_icon', 'Icon', 'select', { responsive: true, options: [['cart', 'Cart'], ['bag', 'Bag'], ['basket', 'Basket']] }],
       ['floating_icon_size', 'Icon size (px)', 'number', { min: 12, max: 100, responsive: true }],
       ['floating_size', 'Button size (px)', 'number', { min: 48, max: 140, responsive: true }]
     ] },
@@ -376,11 +379,13 @@
     if (value && typeof value === 'object') {
       value = value.name || value.value || value.breakpoint || value.id || '';
     }
-    value = String(value || '').toLowerCase();
-
-    if (value.indexOf('phone') !== -1 || value.indexOf('mobile') !== -1) return 'phone';
-    if (value.indexOf('tablet') !== -1) return 'tablet';
-    return 'desktop';
+    value = String(value || '').toLowerCase().replace(/[-_\s]/g, '');
+    var devices = {
+      phone: 'phone', mobile: 'phone', phonewide: 'phoneWide',
+      tablet: 'tablet', tabletwide: 'tabletWide',
+      widescreen: 'widescreen', ultrawide: 'ultraWide'
+    };
+    return Object.prototype.hasOwnProperty.call(devices, value) ? devices[value] : 'desktop';
   }
 
   function normalizeAttributeState(attributeState) {
@@ -487,32 +492,55 @@
 
   function responsiveSettingKey(key, options, breakpoint) {
     breakpoint = normalizeBreakpoint(breakpoint);
-    if (!options.responsive || !breakpoint || breakpoint === 'desktop') return key;
+    if (!options.responsive || breakpoint === 'desktop') return key;
     if (options.breakpointKeys && options.breakpointKeys[breakpoint]) return options.breakpointKeys[breakpoint];
-    return key + (breakpoint === 'phone' ? '_mobile' : '_tablet');
+    var suffix = breakpoint === 'phone' ? 'mobile' : breakpoint.replace(/[A-Z]/g, function (character) {
+      return '_' + character.toLowerCase();
+    });
+    return (key === 'launcher_font_desktop' ? 'launcher_font' : key) + '_' + suffix;
   }
 
-  function responsiveSettingValue(settings, key, options, breakpoint) {
-    var responsiveKey = responsiveSettingKey(key, options, breakpoint);
-    var value = settings[responsiveKey];
+  function enabledResponsiveBreakpoints(select) {
+    var data = window.divi && window.divi.data || {};
+    var getStore = data.selectStore || select || data.select;
+    var store = typeof getStore === 'function' ? getStore('divi/settings') : null;
+    var enabled = store && store.getEnabledBreakpointNames ? store.getEnabledBreakpointNames() : null;
+    return Array.isArray(enabled) ? enabled : ['desktop', 'tablet', 'phone'];
+  }
 
-    if ((value == null || value === '') && options.responsive && normalizeBreakpoint(breakpoint) === 'phone') {
-      value = settings[responsiveSettingKey(key, options, 'tablet')];
+  function useResponsiveBreakpointSignature() {
+    var data = window.divi && window.divi.data || {};
+    var wpData = window.vendor && window.vendor.wp && window.vendor.wp.data || {};
+    var useSelect = data.useSelect || wpData.useSelect;
+    return useSelect ? useSelect(function (select) {
+      return enabledResponsiveBreakpoints(select).join(',');
+    }, []) : enabledResponsiveBreakpoints().join(',');
+  }
+
+  function responsiveSettingValue(settings, key, options, breakpoint, enabled) {
+    breakpoint = normalizeBreakpoint(breakpoint);
+    if (!options.responsive || breakpoint === 'desktop') return settings[key];
+
+    var cascade = breakpoint === 'widescreen' || breakpoint === 'ultraWide'
+      ? ['ultraWide', 'widescreen']
+      : ['phone', 'phoneWide', 'tablet', 'tabletWide'];
+    enabled = enabled || enabledResponsiveBreakpoints();
+    for (var i = cascade.indexOf(breakpoint); i < cascade.length; i++) {
+      var device = cascade[i];
+      if (device !== breakpoint && enabled.indexOf(device) === -1) continue;
+      var value = settings[responsiveSettingKey(key, options, device)];
+      if (value != null && value !== '') return value;
     }
-    if (value == null || value === '') value = settings[key];
-    return value;
+    return settings[key];
   }
 
   function useResponsiveGlobalSetting(key, settingKey, options, breakpoint) {
     var responsiveState = useGlobalSetting(settingKey);
-    var tabletState = useGlobalSetting(responsiveSettingKey(key, options, 'tablet'));
-    var desktopState = useGlobalSetting(key);
-
+    var settings = useGlobalSettingsSnapshot();
+    var enabled = useResponsiveBreakpointSignature();
     if (settingKey !== key && (responsiveState[0] == null || responsiveState[0] === '')) {
-      if (normalizeBreakpoint(breakpoint) === 'phone' && tabletState[0] != null && tabletState[0] !== '') {
-        return [tabletState[0], responsiveState[1]];
-      }
-      return [desktopState[0], responsiveState[1]];
+      var inherited = responsiveSettingValue(settings, key, options, breakpoint, enabled.split(','));
+      return [inherited == null ? '' : String(inherited), responsiveState[1]];
     }
     return responsiveState;
   }
@@ -809,12 +837,13 @@
     }, []);
     var settings = useGlobalSettingsSnapshot();
     var breakpoint = useCurrentBreakpoint();
+    var responsiveBreakpoints = useResponsiveBreakpointSignature();
     var attributeState = useCurrentAttributeState();
     var globalColors = useActiveGlobalColors();
     React.useEffect(function () {
       syncBuilderPreviewStyles(settings, breakpoint, globalColors);
       syncResponsiveStructure(settings, breakpoint);
-    }, [settings, breakpoint, attributeState, globalColors]);
+    }, [settings, breakpoint, responsiveBreakpoints, attributeState, globalColors]);
     var config = getConfig();
     var canEdit = config.canEdit !== false;
 
@@ -1183,6 +1212,8 @@
     var variables = {
       '--pexalvo-width': width + 'px',
       '--pexalvo-accent': accent,
+      '--pexalvo-empty-icon-bg': color('empty_icon_bg', '#f5f5f5'),
+      '--pexalvo-empty-icon-color': color('empty_icon_color', '#111111'),
       '--pexalvo-launcher-bg': isHoverPreview ? launcherHover : launcherBackground,
       '--pexalvo-launcher-hover': launcherHover,
       '--pexalvo-launcher-fg': launcherForeground,
@@ -1190,13 +1221,7 @@
       '--pexalvo-badge-text': launcherBadgeText,
       '--pexalvo-launcher-width': launcherWidth + 'px',
       '--pexalvo-launcher-height': launcherHeight + 'px',
-      '--pexalvo-launcher-width-tablet': launcherWidth + 'px',
-      '--pexalvo-launcher-height-tablet': launcherHeight + 'px',
-      '--pexalvo-launcher-width-mobile': launcherWidth + 'px',
-      '--pexalvo-launcher-height-mobile': launcherHeight + 'px',
       '--pexalvo-launcher-font': launcherFont + 'px',
-      '--pexalvo-launcher-font-tablet': launcherFont + 'px',
-      '--pexalvo-launcher-font-mobile': launcherFont + 'px',
       '--pexalvo-floating-bg': isHoverPreview ? floatingHover : floatingBackground,
       '--pexalvo-floating-hover': floatingHover,
       '--pexalvo-floating-fg': floatingForeground,
@@ -1232,24 +1257,28 @@
     return paths[icon] || paths.cart;
   }
 
+  function syncPreviewIcons(document, selector, device, icon) {
+    Array.prototype.forEach.call(document.querySelectorAll(selector), function (container) {
+      var active = container.querySelector('.pexalvo-device-icon-' + device) || container.querySelector('.pexalvo-device-icon-desktop');
+      Array.prototype.forEach.call(container.querySelectorAll('.pexalvo-device-icon'), function (wrapper) {
+        wrapper.toggleAttribute('data-pexalvo-preview-active', wrapper === active);
+        var path = wrapper.querySelector('path');
+        if (path) path.setAttribute('d', iconPath(icon));
+      });
+    });
+  }
+
   function syncResponsiveStructure(settings, breakpoint) {
     var position = responsiveSettingValue(settings, 'position', { responsive: true }, breakpoint) || 'right';
-    var deviceClass = normalizeBreakpoint(breakpoint) === 'phone' ? 'mobile' : normalizeBreakpoint(breakpoint);
+    var device = normalizeBreakpoint(breakpoint);
+    var deviceClass = device === 'phone' ? 'mobile' : device.replace(/[A-Z]/g, function (character) {
+      return '-' + character.toLowerCase();
+    });
+    var icon = responsiveSettingValue(settings, 'launcher_icon', { responsive: true }, breakpoint);
 
     previewDocuments().forEach(function (document) {
       if (document.documentElement) document.documentElement.setAttribute('data-pexalvo-preview-device', deviceClass);
-      ['desktop', 'tablet', 'phone'].forEach(function (device) {
-        var icon = responsiveSettingValue(settings, 'launcher_icon', { responsive: true }, device) || 'cart';
-        var suffix = device === 'phone' ? 'mobile' : device;
-        var selector = '.pexalvo-shortcode-launcher .pexalvo-launcher-icon .pexalvo-device-icon-' + suffix + ' path';
-        Array.prototype.forEach.call(document.querySelectorAll(selector), function (path) {
-          path.setAttribute('d', iconPath(icon));
-        });
-        var floatingIcon = responsiveSettingValue(settings, 'floating_icon', { responsive: true }, device) || 'cart';
-        Array.prototype.forEach.call(document.querySelectorAll('.pexalvo-floating-icon .pexalvo-device-icon-' + suffix + ' path'), function (path) {
-          path.setAttribute('d', iconPath(floatingIcon));
-        });
-      });
+      syncPreviewIcons(document, '.pexalvo-shortcode-launcher .pexalvo-launcher-icon, .pexalvo-floating-icon, .pexalvo-header .pexalvo-bag, .pexalvo-empty-icon', deviceClass, icon);
       Array.prototype.forEach.call(document.querySelectorAll('#pexalvo-root'), function (root) {
         root.classList.toggle('pexalvo-left', settings.position === 'left');
         root.classList.toggle('pexalvo-right', settings.position !== 'left');
@@ -1266,6 +1295,7 @@
     var settings = useGlobalSettingsSnapshot();
     var cartState = useBuilderCartState();
     var breakpoint = useCurrentBreakpoint();
+    var responsiveBreakpoints = useResponsiveBreakpointSignature();
     var attributeState = useCurrentAttributeState();
     var globalColors = useActiveGlobalColors();
     function color(key, fallback) {
@@ -1284,7 +1314,7 @@
       bindFloatingSettingsBridge();
       syncBuilderPreviewStyles(settings, breakpoint, globalColors);
       syncResponsiveStructure(settings, breakpoint);
-    }, [settings, breakpoint, attributeState, globalColors]);
+    }, [settings, breakpoint, responsiveBreakpoints, attributeState, globalColors]);
     var buttonStyle = {
       '--pexalvo-launcher-bg': attributeState === 'hover' ? launcherHover : launcherBackground,
       '--pexalvo-launcher-hover': launcherHover,
@@ -1293,13 +1323,7 @@
       '--pexalvo-badge-text': launcherBadgeText,
       '--pexalvo-launcher-width': launcherWidth + 'px',
       '--pexalvo-launcher-height': launcherHeight + 'px',
-      '--pexalvo-launcher-width-tablet': launcherWidth + 'px',
-      '--pexalvo-launcher-height-tablet': launcherHeight + 'px',
-      '--pexalvo-launcher-width-mobile': launcherWidth + 'px',
-      '--pexalvo-launcher-height-mobile': launcherHeight + 'px',
-      '--pexalvo-launcher-font': launcherFont + 'px',
-      '--pexalvo-launcher-font-tablet': launcherFont + 'px',
-      '--pexalvo-launcher-font-mobile': launcherFont + 'px'
+      '--pexalvo-launcher-font': launcherFont + 'px'
     };
     return h(ModuleContainer, {
       attrs: props.attrs, elements: props.elements, id: props.id, moduleClassName: 'pexalvo_divi_woo_side_cart', name: props.name,

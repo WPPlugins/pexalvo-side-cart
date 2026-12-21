@@ -2,6 +2,8 @@
 	'use strict';
 
 	var busy = false;
+	var backgroundRead = false;
+	var pendingCartMutations = [];
 	var quantityChanges = Object.create( null );
 	var previousFocus = null;
 	var externalAddVersion = 0;
@@ -15,16 +17,36 @@
 	var cartLayoutObserver = null;
 	var cartLayoutFrame = null;
 	var crossSellCarousel = null;
+	var crossSellScript = null;
 
 	function root() { return $( '#pexalvo-root' ); }
 	function drawer() { return root().find( '.pexalvo-drawer' ); }
 	function overlay() { return root().find( '.pexalvo-overlay' ); }
 
-	function setupCrossSells() {
-		if ( crossSellCarousel ) crossSellCarousel.destroy();
+	function destroyCrossSells() {
+		if ( ! crossSellCarousel ) return;
+		crossSellCarousel.destroy();
 		crossSellCarousel = null;
+	}
+
+	function setupCrossSells() {
+		destroyCrossSells();
 		var section = root().find( '.pexalvo-cross-sells' )[ 0 ];
-		if ( ! section || typeof window.PEXALVOCrossSells !== 'function' ) return;
+		if ( ! section ) return;
+		if ( typeof window.PEXALVOCrossSells !== 'function' ) {
+			// A cached page may have been generated before the merchant enabled cross-sells.
+			if ( ! crossSellScript && PEXALVO.crossSellsUrl ) {
+				crossSellScript = document.createElement( 'script' );
+				crossSellScript.src = PEXALVO.crossSellsUrl;
+				crossSellScript.onload = setupCrossSells;
+				crossSellScript.onerror = function () {
+					crossSellScript.remove();
+					crossSellScript = null;
+				};
+				document.head.appendChild( crossSellScript );
+			}
+			return;
+		}
 		crossSellCarousel = window.PEXALVOCrossSells( section, {
 			isActive: function () { return root().hasClass( 'is-open' ) && ! busy; },
 			onLayout: scheduleCartLayout
@@ -33,29 +55,27 @@
 
 	function cartScrollState() {
 		var content = root().find( '.pexalvo-content' )[ 0 ];
-		var items = content && content.querySelector( '.pexalvo-items' );
-		return content ? { outer: content.scrollTop, items: items ? items.scrollTop : 0 } : null;
+		if ( ! content ) return null;
+		var outer = content.querySelector( '.pexalvo-flow' ) || content;
+		var items = content.querySelector( '.pexalvo-items' );
+		return { outer: outer.scrollTop, items: items ? items.scrollTop : 0 };
 	}
 
 	function updateCartLayout( scrollState ) {
 		var content = root().find( '.pexalvo-content' )[ 0 ];
-		var items, position, overflowing;
+		var items, outer, position, overflowing;
 		if ( ! content || ! content.clientHeight ) return;
 		scrollState = scrollState || cartScrollState();
 		position = scrollState.outer + scrollState.items;
+		outer = content.querySelector( '.pexalvo-flow' ) || content;
 		items = content.querySelector( '.pexalvo-items' );
 		// Always measure the normal fixed-region layout. Measuring an expanded
 		// fallback would otherwise keep that mode active after the space returns.
 		content.classList.remove( 'is-overflowing' );
-		overflowing = content.scrollHeight > content.clientHeight + 1;
+		overflowing = outer.scrollHeight > outer.clientHeight + 1;
 		content.classList.toggle( 'is-overflowing', overflowing );
-		if ( overflowing ) {
-			if ( items ) items.scrollTop = 0;
-			content.scrollTop = position;
-		} else {
-			content.scrollTop = 0;
-			if ( items ) items.scrollTop = position;
-		}
+		var scroller = overflowing || ! items ? outer : items;
+		if ( scroller.scrollTop !== position ) scroller.scrollTop = position;
 	}
 
 	function scheduleCartLayout() {
@@ -74,10 +94,16 @@
 		var content = root().find( '.pexalvo-content' )[ 0 ];
 		var inner = content && content.querySelector( '.pexalvo-inner' );
 		if ( cartLayoutObserver ) cartLayoutObserver.disconnect();
+		if ( inner ) {
+			root().find( '.pexalvo-article-count' ).text( inner.getAttribute( 'data-pexalvo-articles' ) || '' );
+		}
 		if ( ! content || typeof window.ResizeObserver !== 'function' ) return;
 		if ( ! cartLayoutObserver ) cartLayoutObserver = new window.ResizeObserver( scheduleCartLayout );
 		cartLayoutObserver.observe( content );
-		if ( inner ) Array.prototype.forEach.call( inner.children, function ( child ) {
+		if ( ! inner ) return;
+		// Recheck when an editor, recommendation or shipping form changes height.
+		// Exclude the list itself, whose height is the result of this calculation.
+		inner.querySelectorAll( ':scope > *, .pexalvo-flow > :not(.pexalvo-items)' ).forEach( function ( child ) {
 			cartLayoutObserver.observe( child );
 		} );
 	}
@@ -204,6 +230,7 @@
 		drawer().prop( 'inert', false ).attr( 'aria-hidden', 'false' );
 		$( 'body' ).addClass( 'pexalvo-no-scroll' );
 		setBackgroundInert( true );
+		updateBusyIndicator();
 		updateCartLayout();
 		if ( crossSellCarousel ) crossSellCarousel.sync();
 		window.setTimeout( function () {
@@ -215,6 +242,7 @@
 	function closeCart() {
 		if ( ! root().hasClass( 'is-open' ) ) return;
 		root().removeClass( 'is-open' );
+		updateBusyIndicator();
 		if ( crossSellCarousel ) crossSellCarousel.sync();
 		drawer().prop( 'inert', true ).attr( 'aria-hidden', 'true' );
 		overlay().prop( 'hidden', true );
@@ -233,7 +261,8 @@
 		element
 			.toggleClass( 'is-error', Boolean( isError ) )
 			.toggleClass( 'is-coupon', noticeType === 'coupon' )
-			.attr( 'role', isError ? 'alert' : 'status' );
+			.attr( 'role', isError ? 'alert' : 'status' )
+			.attr( 'aria-live', isError ? 'assertive' : 'polite' );
 		if ( allowHtml ) element.html( message || '' );
 		else element.text( message || '' );
 		setState( isError ? 'error' : ( message ? 'success' : 'idle' ) );
@@ -249,7 +278,8 @@
 
 	function operationScope( control ) {
 		var element = $( control );
-		return element.closest( '.pexalvo-item, .pexalvo-coupon-form, .pexalvo-coupons span, .pexalvo-cross, .pexalvo-shipping-methods' );
+		var operation = element.closest( '[data-pexalvo-operation]' );
+		return operation.length ? operation : element.closest( '.pexalvo-item, .pexalvo-coupon-form, .pexalvo-coupons span, .pexalvo-cross, .pexalvo-shipping-methods' );
 	}
 
 	function setOperationControls( control, disabled ) {
@@ -277,13 +307,21 @@
 		} );
 	}
 
-	function setBusy( value, control ) {
+	function updateBusyIndicator() {
+		var sync = window.PEXALVOCartSync;
+		var waiting = Boolean( root().hasClass( 'is-open' ) && sync && ! sync.hasConfirmedDrawer() );
+		var blocking = busy && ( ! backgroundRead || waiting );
+		root().toggleClass( 'is-awaiting-content', waiting ).toggleClass( 'is-loading', blocking ).attr( 'aria-busy', blocking ? 'true' : 'false' );
+		root().find( '.pexalvo-loading-overlay' ).attr( 'aria-hidden', blocking ? 'false' : 'true' );
+	}
+
+	function setBusy( value, control, background ) {
 		busy = value;
+		backgroundRead = value && Boolean( background );
 		setOperationControls( control, value );
-		root().toggleClass( 'is-loading', value ).attr( 'aria-busy', value ? 'true' : 'false' );
+		updateBusyIndicator();
 		root().toggleClass( 'is-quantity-loading', Boolean( value && $( control ).is( '[data-pexalvo-qty]' ) ) );
-		root().find( '.pexalvo-loading-overlay' ).attr( 'aria-hidden', value ? 'false' : 'true' );
-		if ( value ) {
+		if ( value && ! backgroundRead ) {
 			notice( PEXALVO.i18n.working, false, false, true );
 			setState( 'loading' );
 		} else if ( root().attr( 'data-pexalvo-state' ) === 'loading' ) {
@@ -293,7 +331,7 @@
 			pendingExternalSync = false;
 			window.setTimeout( externalCartUpdate, 0 );
 		}
-		if ( ! value ) window.setTimeout( flushQuantityChanges, 0 );
+		if ( ! value ) window.setTimeout( flushCartMutations, 0 );
 		if ( crossSellCarousel ) crossSellCarousel.sync();
 	}
 
@@ -330,6 +368,34 @@
 		var target = root().find( '.pexalvo-coupon-form [name="coupon"]' ).filter( ':visible:not(:disabled)' ).first();
 		if ( ! target.length ) target = root().find( '.pexalvo-checkout, [data-pexalvo-close]' ).filter( ':visible:not(:disabled)' ).first();
 		if ( target.length ) target.trigger( 'focus' );
+	}
+
+	function cartControlLocator( control ) {
+		var element = $( control )[ 0 ];
+		var attributes = [ 'data-pexalvo-remove', 'data-pexalvo-add', 'data-pexalvo-remove-coupon', 'data-pexalvo-dot' ];
+		return function () {
+			if ( ! element ) return $();
+			if ( element.isConnected ) return $( element );
+			if ( element.id ) return $( document.getElementById( element.id ) );
+			var attribute = attributes.find( function ( name ) { return element.hasAttribute( name ); } );
+			if ( ! attribute ) return $();
+			return root().find( '[' + attribute + ']' ).filter( function () {
+				return this.getAttribute( attribute ) === element.getAttribute( attribute );
+			} ).first();
+		};
+	}
+
+	function focusAfterRecommendation( control ) {
+		var findControl = cartControlLocator( control );
+		return function () {
+			if ( ! root().hasClass( 'is-open' ) || drawer()[ 0 ].contains( document.activeElement ) ) return;
+			var target = findControl().filter( ':visible:not(:disabled)' );
+			if ( ! target.length ) {
+				target = root().find( '[data-pexalvo-add]' ).filter( ':visible:not(:disabled)' ).first();
+			}
+			if ( target.length ) target.trigger( 'focus' );
+			else focusAfterRemoval( 0 )();
+		};
 	}
 
 	function requestError( xhr ) {
@@ -405,20 +471,28 @@
 
 	function replaceCartContent( html, context ) {
 		var scrollState = cartScrollState();
+		var content = root().find( '.pexalvo-content' );
+		var active = document.activeElement;
 		var input = root().find( '.pexalvo-coupon-form [name="coupon"]' )[ 0 ];
 		var draft = input ? input.value : '';
-		var focused = input && document.activeElement === input;
+		var focused = input && active === input;
+		var findFocus = ! focused && content[ 0 ] && content[ 0 ].contains( active ) ? cartControlLocator( active ) : null;
 		var start = focused ? input.selectionStart : null;
 		var end = focused ? input.selectionEnd : null;
 		var direction = focused ? input.selectionDirection : null;
 		// Clear only the code just applied successfully, not a newer draft.
 		var clear = context && context.submittedCoupon === draft.trim();
-		if ( crossSellCarousel ) { crossSellCarousel.destroy(); crossSellCarousel = null; }
-		root().find( '.pexalvo-content' ).html( html );
+		if ( crossSellCarousel ) destroyCrossSells();
+		content.html( html );
 		var replacement = root().find( '.pexalvo-coupon-form [name="coupon"]' )[ 0 ];
 		setupCrossSells();
 		observeCartLayout();
 		updateCartLayout( scrollState );
+		if ( findFocus && root().hasClass( 'is-open' ) ) {
+			var target = findFocus().filter( ':visible:not(:disabled)' );
+			if ( ! target.length ) target = drawer().find( 'button[data-pexalvo-close]' );
+			target.trigger( 'focus' );
+		}
 		if ( ! input || ! replacement ) return;
 		replacement.value = clear ? '' : draft;
 		if ( focused && root().hasClass( 'is-open' ) ) {
@@ -438,6 +512,7 @@
 		if ( response.data.nonce ) PEXALVO.nonce = response.data.nonce;
 		if ( typeof response.data.html !== 'undefined' && ( ! window.PEXALVOCartSync || window.PEXALVOCartSync.shouldRender( response.data.html, context ) ) ) replaceCartContent( response.data.html, context );
 		if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.confirm( response.data );
+		updateBusyIndicator();
 		// A response replaces every row; retain edits still waiting to be sent.
 		Object.keys( quantityChanges ).forEach( function ( cartKey ) {
 			cartItem( cartKey ).find( '[data-pexalvo-qty]' ).val( quantityChanges[ cartKey ].quantity );
@@ -445,7 +520,9 @@
 		if ( typeof response.data.count !== 'undefined' ) $( '.pexalvo-count' ).text( response.data.count );
 		if ( typeof response.data.total !== 'undefined' ) $( '.pexalvo-launcher-total' ).html( response.data.total );
 		broadcastBuilderCartState();
-		notice( response.data.message || ( context && context.successMessage ) || '', false, true, false, context && context.noticeType );
+		if ( response.data.message || ! ( context && context.background ) ) {
+			notice( response.data.message || ( context && context.successMessage ) || '', false, true, false, context && context.noticeType );
+		}
 		if ( refreshFragments ) {
 			if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.publish();
 			refreshClassicFragments( response.data );
@@ -458,7 +535,7 @@
 		if ( busy && ! continueBusy ) return $.Deferred().reject().promise();
 		var addVersion = externalAddVersion;
 		if ( window.PEXALVOCartSync && action !== 'pexalvo_refresh' ) window.PEXALVOCartSync.invalidate();
-		if ( ! continueBusy ) setBusy( true, context && context.control );
+		if ( ! continueBusy ) setBusy( true, context && context.control, context && context.background );
 		var url = PEXALVO.cartAjaxUrls && typeof PEXALVO.cartAjaxUrls[ action ] === 'string' && PEXALVO.cartAjaxUrls[ action ]
 			? PEXALVO.cartAjaxUrls[ action ] : PEXALVO.ajaxUrl;
 		data = data || {};
@@ -500,8 +577,7 @@
 	function mutateCart( operation, args, fallbackAction, fallbackData, context ) {
 		var adapter, mutation;
 		if ( busy ) {
-			rollback( context );
-			return Promise.resolve( false );
+			return queueCartMutation( operation, args, fallbackAction, fallbackData, context );
 		}
 		if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.invalidate();
 		adapter = window.PEXALVOBlocksCartAdapter ? window.PEXALVOBlocksCartAdapter.create() : null;
@@ -519,6 +595,35 @@
 				return false;
 			}
 		);
+	}
+
+	function queueCartMutation( operation, args, fallbackAction, fallbackData, context ) {
+		var key = JSON.stringify( [ operation, operation === 'selectShipping' ? args[ 1 ] : args ] );
+		var pending = pendingCartMutations.find( function ( action ) { return action.key === key; } );
+		var findControl = cartControlLocator( context && context.control );
+		var execute = function () {
+			if ( context ) context.control = findControl();
+			return mutateCart( operation, args, fallbackAction, fallbackData, context );
+		};
+		if ( pending ) {
+			pending.execute = execute;
+			return pending.promise;
+		}
+		pending = { key: key, execute: execute };
+		pending.promise = new Promise( function ( resolve ) { pending.resolve = resolve; } );
+		pendingCartMutations.push( pending );
+		return pending.promise;
+	}
+
+	function flushCartMutations() {
+		if ( busy ) return;
+		var pending = pendingCartMutations.shift();
+		if ( ! pending ) {
+			flushQuantityChanges();
+			return;
+		}
+		// The action has never been sent. Mutations with an uncertain result are not replayed.
+		Promise.resolve().then( pending.execute ).then( pending.resolve, function () { pending.resolve( false ); } );
 	}
 
 	function autoOpenEnabled() {
@@ -550,10 +655,26 @@
 	function externalCartUpdate() {
 		if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.invalidate();
 		window.clearTimeout( externalCartTimer );
+		if ( busy ) {
+			pendingExternalSync = true;
+			return;
+		}
 		externalCartTimer = window.setTimeout( function () {
 			if ( busy ) pendingExternalSync = true;
-			else request( 'pexalvo_refresh', {}, false );
+			else refreshCart( root().hasClass( 'is-open' ) || pendingAutoOpen );
 		}, 50 );
+	}
+
+	function refreshCart( includeDrawer ) {
+		var sync = window.PEXALVOCartSync;
+		var revision = includeDrawer && sync ? sync.knownRevision() : '';
+		var data = ! includeDrawer || revision ? { state_only: '1' } : {};
+		if ( revision ) data.drawer_revision = revision;
+		var read = request( 'pexalvo_refresh', data, false, { background: ! includeDrawer || Boolean( sync && sync.hasConfirmedDrawer() ) } );
+		if ( ! includeDrawer ) read.always( function () {
+			if ( root().hasClass( 'is-open' ) && ( ! sync || ! sync.hasConfirmedDrawer() ) ) externalCartUpdate();
+		} );
+		return read;
 	}
 
 	function watchBlocksCart() {
@@ -591,13 +712,16 @@
 		var focusable, first, last;
 		if ( event.key === 'Escape' ) closeCart();
 		if ( event.key !== 'Tab' || ! root().hasClass( 'is-open' ) ) return;
-		focusable = drawer().find( 'a,button,input,select,textarea,[tabindex]:not([tabindex="-1"])' )
+		focusable = drawer().find( 'a[href],button,input,select,textarea,summary,[tabindex]' )
 			.filter( ':visible:not(:disabled)' )
-			.filter( function () { return $( this ).attr( 'aria-hidden' ) !== 'true' && ! $( this ).closest( '[inert]' ).length; } );
+			.filter( function () { return this.tabIndex >= 0 && ! $( this ).closest( '[aria-hidden="true"]' ).length && ! $( this ).closest( '[inert]' ).length; } );
 		if ( ! focusable.length ) return;
 		first = focusable[ 0 ];
 		last = focusable[ focusable.length - 1 ];
-		if ( event.shiftKey && document.activeElement === first ) {
+		if ( ! drawer()[ 0 ].contains( document.activeElement ) ) {
+			event.preventDefault();
+			( event.shiftKey ? last : first ).focus();
+		} else if ( event.shiftKey && document.activeElement === first ) {
 			event.preventDefault();
 			last.focus();
 		} else if ( ! event.shiftKey && document.activeElement === last ) {
@@ -622,9 +746,22 @@
 		mutateCart( 'removeItem', [ cartKey ], 'pexalvo_remove_item', { cart_key: cartKey }, { control: this, afterSuccess: focusAfterRemoval( itemIndex ) } );
 	} );
 
+	// Registered extensions share the queue, focus restoration and fragment updates.
+	$( document ).on( 'pexalvo:mutate', '#pexalvo-root', function ( event, action, data, control ) {
+		if ( ! PEXALVO.cartAjaxUrls || ! Object.prototype.hasOwnProperty.call( PEXALVO.cartAjaxUrls, action ) ) return;
+		mutateCart( 'extension', [ action, data ], action, data, {
+			control: control,
+			successMessage: PEXALVO.i18n.cartUpdated,
+			afterSuccess: function () {
+				focusAfterRecommendation( control )();
+				if ( window.PEXALVOBlocksCartAdapter ) window.PEXALVOBlocksCartAdapter.invalidate();
+			}
+		} );
+	} );
+
 	$( document ).on( 'click', '[data-pexalvo-add]', function () {
 		var productId = Number( $( this ).data( 'pexalvo-add' ) );
-		mutateCart( 'addItem', [ productId, 1 ], 'pexalvo_add_recommendation', { product_id: productId }, { control: this } );
+		mutateCart( 'addItem', [ productId, 1 ], 'pexalvo_add_recommendation', { product_id: productId }, { control: this, afterSuccess: focusAfterRecommendation( this ) } );
 	} );
 
 	$( document ).on( 'click', '[data-pexalvo-details]', function () {
@@ -651,6 +788,18 @@
 		updateCartLayout();
 	}
 
+	$( document ).on( 'click keydown', '[data-pexalvo-step]', function ( event ) {
+		var section = $( this ).closest( '.pexalvo-cross-sells' );
+		var direction = Number( this.getAttribute( 'data-pexalvo-step' ) );
+		if ( event.type === 'keydown' ) {
+			if ( event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' ) return;
+			event.preventDefault();
+			direction = event.key === 'ArrowLeft' ? -1 : 1;
+		}
+		var active = Number( section.find( '[data-pexalvo-dot][aria-pressed="true"]' ).attr( 'data-pexalvo-dot' ) ) || 0;
+		activateSlide( section, active + direction, direction );
+	} );
+
 	$( document ).on( 'click', '[data-pexalvo-dot]', function () {
 		activateSlide( $( this ).closest( '.pexalvo-cross-sells' ), Number( $( this ).data( 'pexalvo-dot' ) ) );
 	} );
@@ -667,28 +816,47 @@
 	} );
 
 	var swipe = { track: null, x: 0, y: 0 };
+
+	// Cancel only a horizontal drag. Otherwise a browser fling can consume the
+	// next tap on the new slide. Vertical scrolling and zoom remain native.
+	function moveSwipe( event ) {
+		if ( ! event.cancelable || event.touches.length !== 1 ) return;
+		var dx = Math.abs( event.touches[ 0 ].clientX - swipe.x );
+		var dy = Math.abs( event.touches[ 0 ].clientY - swipe.y );
+		if ( dx > 8 && dx > dy ) event.preventDefault();
+	}
+
+	function clearSwipe() {
+		if ( swipe.track ) swipe.track.removeEventListener( 'touchmove', moveSwipe );
+		swipe.track = null;
+	}
+
 	document.addEventListener( 'touchstart', function ( event ) {
 		var track = event.target.closest && event.target.closest( '.pexalvo-cross-track' );
-		if ( ! track || ! event.touches.length ) return;
+		// Keep native selects, text editing and pinch gestures out of slide navigation.
+		clearSwipe();
+		if ( ! track || event.touches.length !== 1 || event.target.closest( 'select,input,textarea' ) ) return;
 		swipe.track = track;
+		track.addEventListener( 'touchmove', moveSwipe, { passive: false } );
 		swipe.x = event.touches[ 0 ].clientX;
 		swipe.y = event.touches[ 0 ].clientY;
 	}, { passive: true } );
 
 	document.addEventListener( 'touchend', function ( event ) {
 		var deltaX, deltaY, section, active;
-		if ( ! swipe.track || ! event.changedTouches.length ) return;
+		var track = swipe.track;
+		clearSwipe();
+		if ( ! track || ! event.changedTouches.length || ! track.isConnected ) return;
 		deltaX = event.changedTouches[ 0 ].clientX - swipe.x;
 		deltaY = event.changedTouches[ 0 ].clientY - swipe.y;
-		section = $( swipe.track ).closest( '.pexalvo-cross-sells' );
-		swipe.track = null;
+		section = $( track ).closest( '.pexalvo-cross-sells' );
 		if ( Math.abs( deltaX ) < 35 || Math.abs( deltaX ) <= Math.abs( deltaY ) ) return;
 		event.preventDefault();
 		active = Number( section.find( '[data-pexalvo-dot][aria-pressed="true"]' ).data( 'pexalvo-dot' ) ) || 0;
 		activateSlide( section, active + ( deltaX < 0 ? 1 : -1 ), deltaX < 0 ? 1 : -1 );
 	}, { passive: false } );
 
-	document.addEventListener( 'touchcancel', function () { swipe.track = null; }, { passive: true } );
+	document.addEventListener( 'touchcancel', clearSwipe, { passive: true } );
 
 	$( document ).on( 'change', '[data-pexalvo-shipping]', function () {
 		var input = $( this );
@@ -720,12 +888,15 @@
 		var input = item.find( '[data-pexalvo-qty]' );
 		var value = parseFloat( input.val() ) || 0;
 		var minimum = parseFloat( input.attr( 'min' ) ) || 0;
-		var maximum = parseFloat( input.attr( 'max' ) ) || 9999;
+		var maximum = parseFloat( input.attr( 'max' ) );
 		var step = parseFloat( input.attr( 'step' ) ) || 1;
+		if ( ! Number.isFinite( maximum ) ) maximum = 9999;
+		if ( maximum < minimum || maximum === 0 ) return;
 		input.data( 'pexalvo-focus-selector', $( this ).is( '[data-pexalvo-inc]' ) ? '[data-pexalvo-inc]' : '[data-pexalvo-dec]' );
 		input.data( 'pexalvo-quantity-delay', 75 );
 		value += $( this ).is( '[data-pexalvo-inc]' ) ? step : -step;
-		value = Math.max( minimum, Math.min( maximum, value ) );
+		// Match the server's precision for fractional quantities (e.g. 0.2 + 0.1).
+		value = Math.max( minimum, Math.min( maximum, Number( value.toFixed( 10 ) ) ) );
 		input.val( value ).trigger( 'change' );
 	} );
 
@@ -786,14 +957,17 @@
 
 	$( broadcastBuilderCartState );
 	$( function () {
+		var sync = window.PEXALVOCartSync;
+		if ( sync ) sync.rememberMarkup( root().find( '.pexalvo-content' )[ 0 ], root().attr( 'data-pexalvo-drawer-revision' ), root().attr( 'data-pexalvo-rendered-at' ) );
 		setupCrossSells();
 		observeCartLayout();
 		updateCartLayout();
 		if ( root().length && ! isVisualBuilderCanvas() ) {
-			if ( window.PEXALVOCartSync ) window.PEXALVOCartSync.watch( externalCartUpdate, function () {
-				if ( ! busy && ! window.PEXALVOCartSync.isFresh() ) externalCartUpdate();
+			if ( sync ) sync.watch( externalCartUpdate, function () {
+				var fresh = root().hasClass( 'is-open' ) ? sync.isFresh() : sync.isStateFresh();
+				if ( ! busy && ! fresh ) externalCartUpdate();
 			} );
-			externalCartUpdate();
+			if ( ! root().hasClass( 'is-open' ) ) refreshCart( false );
 		}
 	} );
 }( jQuery, window, document ) );

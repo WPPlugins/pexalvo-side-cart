@@ -1,5 +1,158 @@
 # Pexalvo Side Cart
 
+## 1.19.12
+
+- Les nouvelles installations ouvrent le panier à gauche sur 480 px avec un lanceur transparent, un sac bleu marine, des compteurs jaunes et un bouton flottant violet. Les ventes croisées reprennent la palette et les notifications de coupon passent à 14 px. Les sites déjà installés conservent leurs réglages, même partiels.
+- Sur les petits écrans, l’indication « Saisir le code promo » reste lisible à 320 px. Le code saisi conserve sa taille.
+
+## 1.19.11
+
+- L’icône choisie dans « Lanceur » est commune au menu, au shortcode, au module Divi, au bouton flottant, à l’en-tête et au panier vide. Le choix du lanceur par taille d’écran prime sur les anciens choix locaux, y compris l’attribut icon du shortcode. Les couleurs et les dimensions restent propres à chaque emplacement.
+
+## 1.19.10
+
+- La rubrique « Panier vide » permet de choisir le chariot, le sac ou le panier, la couleur de l’icône et le fond du cercle. Le résultat est visible dans l’aperçu WordPress. Divi 5 propose les mêmes choix par taille d’écran.
+
+## 1.19.9
+
+- Le nombre d’articles et le titre du panier partagent la même ligne de base. Le sélecteur des modes de livraison est plus compact.
+
+## 1.19.8
+
+- Le bouton d’ajout des suggestions reprend le style compact des offres. La zone de clic reste étendue et les commandes des variantes conservent leur présentation.
+
+## 1.19.7
+
+- La corbeille passe de 19 à 16 px, avec la même zone de clic et le même alignement sur le prix. Les flèches des listes de pays et de provinces sont décalées vers l’intérieur du champ.
+
+## 1.19.6
+
+- La corbeille, plus claire, s’aligne sur le prix de chaque article. Les suggestions prennent moins de hauteur. La taille du sous-total et de la livraison diminue pour mieux distinguer le total.
+
+## 1.19.5
+
+- Le titre du panier, les noms et les prix des articles passent en caractères normaux. Les photos, les textes des lignes, le titre des suggestions et le total sont plus petits. Les dimensions personnalisées de Style Pro restent prioritaires.
+
+## 1.19.4
+
+- Seule la liste des articles défile quand la hauteur le permet. Les lignes sont plus rapprochées et la barre de défilement retrouve son gris clair. Les formulaires restent accessibles sur les écrans très courts.
+
+## 1.19.3
+
+- Le panier adapte le contraste des actions et accepte des textes et quantités plus longs sur mobile. La rotation des suggestions s’arrête pendant le choix des options. Le parcours clavier inclut les panneaux dépliables et les erreurs sont annoncées en priorité.
+
+## 1.19.2
+
+- Les noms et images des articles reprennent les dimensions des offres. Le prix apparaît au-dessus du sélecteur de quantité réduit et de la corbeille. Les suggestions se rapprochent de l’offre, et la livraison du sous-total.
+
+## 1.19.1
+
+- Le panier occupe de nouveau toute la hauteur de l’écran. Le bouton flottant retrouve ses dimensions et sa pastille d’origine. Dans le menu, le compteur reste attaché à l’icône. Les réglages enregistrés restent prioritaires.
+
+## 1.19.0
+
+- Panier compact avec la quantité à côté du titre, des recommandations navigables par flèches et un récapitulatif détaillé. Les commandes de paiement restent accessibles dans les paniers longs. Les réglages enregistrés sont conservés.
+
+## 1.18.9
+
+- Carrousel de ventes croisées plus compact. Les points de navigation partagent la ligne du titre quand la place le permet. Le bouton d’ajout reste à côté du produit sur mobile. Dans Pro, le formulaire de choix des options conserve toute la largeur une fois ouvert.
+
+## 1.18.8
+
+- Icône de sac Pexalvo actualisée dans le menu WordPress, y compris dans le sous-menu WooCommerce des anciennes versions Pro.
+
+## 1.18.7 — 2026-12-19
+
+- Accès direct à Side Cart depuis le menu WordPress avec l’icône officielle du panier. Le même lien devient Side Cart Pro avec Pro 1.6.9 ou une version ultérieure.
+- Conservation de l’adresse des réglages, des droits WooCommerce et de l’ancien accès pendant une mise à jour en deux étapes.
+
+## 1.18.6 — 2026-12-19
+
+- Validation des réglages, du shortcode et des clés du panier, gestion des produits absents et des catalogues illisibles.
+- Prise en charge des quantités fractionnaires via WooCommerce et contrôle des sites à la désinstallation multisite.
+
+## 1.18.5 — 2026-12-19
+
+- L’administration occupe la largeur disponible entre le menu et les marges de WordPress, y compris sur grand écran.
+
+## 1.18.4 — 2026-12-19
+
+- Précision des types des réglages, du panier, des traductions et des callbacks de Divi 5.
+- Transmission explicite des données aux deux modèles. Conservation du compteur et du rendu AJAX lorsque le panier est vide ou fractionnaire.
+- Vérification des services WooCommerce disponibles et des API facultatives avant utilisation.
+
+## 1.18.3 — 2026-12-19
+
+- Le panier utilise un modèle à variables locales pour le premier affichage et les mises à jour AJAX. Les icônes sont filtrées à la sortie.
+- La navigation vérifie l’onglet demandé. Les validations, les quantités et les fragments passent par le service de filtres WooCommerce.
+- Retrait de toutes les directives de suppression PHP_CodeSniffer.
+
+## 1.18.2 — 2026-12-19
+
+- Les extensions peuvent placer leurs liens sous la barre principale grâce à `pexalvo_admin_navigation_tabs` et `pexalvo_after_admin_navigation`. Les pages restent accessibles par leur URL habituelle.
+
+## 1.18.1 — 2026-12-19
+
+- Ajout des points d’intégration `pexalvo_admin_identity` et `pexalvo_before_admin_overview`. Le menu et le bandeau suivent l’édition active. Les onglets, les options et le panier restent communs.
+
+## 1.18.0 — 2026-12-18
+
+- Add extension points for the admin tabs, dashboard and drawer. Share the existing AJAX queue, session checks and cart response with extensions.
+- Discard optional promotional lines when their provider is unavailable. Leave ordinary cart lines and the built-in gift unchanged.
+
+## 1.17.2 — 2026-12-16
+
+- Retrait du logo dans le bandeau des réglages. Le dessin du panier et le fond lavande sont conservés.
+
+## 1.17.1 — 2026-12-16
+
+- Le bandeau des quatre onglets reprend l’illustration et les couleurs de la fiche Pexalvo Side Cart. Le badge de version est plus contrasté et le texte passe sous le visuel sur téléphone.
+
+## 1.17.0 — 2026-12-15
+
+- Administration avec navigation horizontale et vue d’ensemble des réglages enregistrés.
+- Aperçu du panier rempli ou vide et copie du code court.
+- Réglages regroupés par tâche, accès à l’enregistrement pendant le défilement et indication des modifications en attente.
+
+## 1.16.27 — 2026-12-15
+
+- Retrait du bouton de pause des recommandations, y compris dans les anciens fragments du panier. Le défilement automatique et les points de navigation sont conservés.
+
+## 1.16.26 — 2026-12-15
+
+- Utilisation du pas de quantité WooCommerce dans le tiroir, avec validation partagée entre AJAX et la Store API.
+- Conservation des actions en attente et du focus clavier pendant les mises à jour, y compris les lectures en arrière-plan.
+- Respect des points de rupture actifs de Divi 5 et de leurs valeurs héritées.
+- Préservation des catalogues personnalisés et réparation des fichiers de langue manquants.
+- Filtrage des ventes croisées invisibles avant application de la limite et restauration de la pause du carrousel.
+
+## 1.16.25 — 2026-11-26
+
+- Affichage de « Calculée à la caisse » lorsque le tarif à zéro reste provisoire ou que le total contredit le tarif de livraison sélectionné.
+
+## 1.16.24 — 2026-11-26
+
+- Affichage du dernier tiroir confirmé pendant la vérification en arrière-plan.
+- Vérification légère du panier, des coupons et des choix de livraison avant de demander le HTML complet.
+- Regroupement des notifications WooCommerce et réponse légère quand le tiroir reste fermé.
+
+## 1.16.23 — 2026-11-25
+
+- Allègement de la première lecture AJAX du panier et conservation du HTML identique.
+- Chargement du contrôleur de carrousel selon le réglage des ventes croisées.
+
+## 1.16.22 — 2026-11-24
+
+- Remove three obsolete translation strings and the unused legacy Divi detection method.
+
+## 1.16.21 — 2026-11-24
+
+- Preserve keyboard actions and focus during side cart updates.
+- Respect customized and additional Divi 5 breakpoints for the drawer and launchers.
+- Apply classic WooCommerce quantity validation to the side cart with or without Blocks.
+- Preserve external translation files and restore missing bundled files at the same version.
+- Filter hidden cross-sells before applying the limit and allow shoppers to pause automatic rotation.
+
 ## 1.16.20 — 2026-11-20
 
 - Réduction des croix de suppression sur les lignes produit, avec une zone cliquable identique.

@@ -1,63 +1,148 @@
 #pexalvo-root{--pexalvo-bg:#fff;--pexalvo-text:#191919;--pexalvo-border:#e8e8e8;font-family:inherit;color:var(--pexalvo-text)}
 .pexalvo-overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);opacity:0;visibility:hidden;transition:.25s;z-index:999998}
 .pexalvo-drawer{position:fixed;top:0;bottom:0;width:min(var(--pexalvo-width),100vw);background:var(--pexalvo-bg);z-index:999999;box-shadow:0 0 45px rgba(0,0,0,.16);display:flex;flex-direction:column;visibility:hidden;transition:transform .3s ease,visibility 0s linear .3s;outline:none}
-.pexalvo-right .pexalvo-drawer{right:0;transform:translateX(105%)}.pexalvo-left .pexalvo-drawer{left:0;transform:translateX(-105%)}
+.pexalvo-right .pexalvo-drawer{left:var(--pexalvo-drawer-left,auto);right:var(--pexalvo-drawer-right,0);transform:translateX(var(--pexalvo-drawer-closed-shift,105%))}.pexalvo-left .pexalvo-drawer{left:var(--pexalvo-drawer-left,0);right:var(--pexalvo-drawer-right,auto);transform:translateX(var(--pexalvo-drawer-closed-shift,-105%))}
 #pexalvo-root.is-open .pexalvo-overlay{opacity:1;visibility:visible}#pexalvo-root.is-open .pexalvo-drawer{transform:translateX(0);visibility:visible;transition-delay:0s}
-.pexalvo-header{height:72px;padding:0 22px;border-bottom:1px solid var(--pexalvo-border);display:flex;align-items:center;justify-content:space-between;flex:0 0 auto}.pexalvo-header h2{font-size:21px;margin:0}.pexalvo-close,.pexalvo-remove{border:0;background:transparent;font-size:28px;cursor:pointer;line-height:1;color:inherit}
+.pexalvo-header{border-bottom:1px solid var(--pexalvo-border);display:flex;align-items:center;flex:none}.pexalvo-header h2{margin:0}.pexalvo-close,.pexalvo-remove{border:0;background:transparent;cursor:pointer;color:inherit}
 .pexalvo-notice{padding:0 22px;background:#effaf2;font-size:13px}.pexalvo-notice:not(:empty){padding-top:10px;padding-bottom:10px}.pexalvo-notice.is-error{background:#fff0f0}
 .pexalvo-notice.is-coupon{background:var(--pexalvo-coupon-success-bg);color:var(--pexalvo-coupon-success-text);font-family:var(--pexalvo-coupon-font-family);font-size:var(--pexalvo-coupon-font-size)}.pexalvo-notice.is-coupon.is-error{background:var(--pexalvo-coupon-error-bg);color:var(--pexalvo-coupon-error-text)}.pexalvo-notice.is-coupon .woocommerce-message,.pexalvo-notice.is-coupon .woocommerce-error,.pexalvo-notice.is-coupon .woocommerce-info{background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important;font-family:inherit!important;font-size:inherit!important;margin:0!important;padding:0!important}.pexalvo-notice.is-coupon .woocommerce-message:before,.pexalvo-notice.is-coupon .woocommerce-error:before,.pexalvo-notice.is-coupon .woocommerce-info:before{display:none!important}
-.pexalvo-content{overflow-y:auto;flex:1}.pexalvo-inner{padding:14px 24px 0;min-height:100%;display:flex;flex-direction:column}.pexalvo-items{flex:0 0 auto}.pexalvo-item{display:flex;gap:18px;padding:0 0 18px;margin:0 0 14px;border-bottom:1px solid var(--pexalvo-border)}.pexalvo-thumb{width:94px;flex:0 0 94px}.pexalvo-thumb img{width:94px;height:94px;object-fit:contain;border:1px solid #ddd;border-radius:8px}.pexalvo-item-main{flex:1;min-width:0}.pexalvo-item-head,.pexalvo-item-foot{display:flex;justify-content:space-between;gap:12px}.pexalvo-product-info{min-width:0}.pexalvo-name{display:block;font-size:17px;font-weight:700;text-decoration:none;color:inherit}.pexalvo-details-toggle{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:4px 0;color:inherit;cursor:pointer;font:inherit;font-size:13px;line-height:1.4}.pexalvo-details-toggle span{display:inline-block;width:0;height:0;border-left:3px solid transparent;border-right:3px solid transparent;border-top:4px solid currentColor;font-size:0;line-height:0;transform-origin:50% 40%;transition:transform .2s}.pexalvo-details-toggle[aria-expanded=true] span{transform:rotate(180deg)}.pexalvo-details-placeholder{display:block;padding:4px 0}.pexalvo-product-details{font-size:13px;padding:4px 0}.pexalvo-product-details dl{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:4px;row-gap:3px;margin:0}.pexalvo-product-details dt,.pexalvo-product-details dd{clear:none;float:none;margin:0;padding:0}.pexalvo-product-details dd p{margin:0;padding:0}.pexalvo-unit-price{font-size:13px;opacity:.7;margin-top:4px}.pexalvo-line-total{font-weight:500;font-size:16px}.pexalvo-item-foot{margin-top:10px;align-items:center}
-.pexalvo-qty{display:inline-flex;border:1px solid var(--pexalvo-border);border-radius:7px;overflow:hidden}.pexalvo-qty button,.pexalvo-qty input{height:34px;border:0;background:#fff;text-align:center}.pexalvo-qty button{width:34px;cursor:pointer;font-size:18px}.pexalvo-qty input{width:42px;appearance:textfield;-moz-appearance:textfield}.pexalvo-qty input::-webkit-outer-spin-button,.pexalvo-qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pexalvo-item{display:flex}.pexalvo-item-main{flex:1;min-width:0}.pexalvo-item-head{display:flex;justify-content:space-between}.pexalvo-name{display:block;text-decoration:none}.pexalvo-details-toggle{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:4px 0;color:inherit;cursor:pointer;font:inherit;font-size:13px;line-height:1.4}.pexalvo-details-toggle span{display:inline-block;width:0;height:0;border-left:3px solid transparent;border-right:3px solid transparent;border-top:4px solid currentColor;font-size:0;line-height:0;transform-origin:50% 40%;transition:transform .2s}.pexalvo-details-toggle[aria-expanded=true] span{transform:rotate(180deg)}.pexalvo-details-placeholder{display:block;padding:4px 0}.pexalvo-product-details{font-size:13px;padding:4px 0}.pexalvo-product-details dl{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:4px;row-gap:3px;margin:0}.pexalvo-product-details dt,.pexalvo-product-details dd{clear:none;float:none;margin:0;padding:0}.pexalvo-product-details dd p{margin:0;padding:0}.pexalvo-unit-price{font-size:13px;opacity:.7;margin-top:4px}
+.pexalvo-qty{display:inline-flex;border:1px solid var(--pexalvo-border)}.pexalvo-qty button{cursor:pointer}.pexalvo-qty input{appearance:textfield;-moz-appearance:textfield}.pexalvo-qty input::-webkit-outer-spin-button,.pexalvo-qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .pexalvo-gift-label{font-size:12px;font-weight:700;color:#16803c;background:#effaf2;padding:6px 9px;border-radius:6px}
 .pexalvo-shipping-progress{padding:15px;background:#f7f7f7;border-radius:9px;margin-bottom:16px}.pexalvo-shipping-progress p{margin:0 0 9px;font-size:13px}.pexalvo-progress-track{height:7px;background:#ddd;border-radius:20px;overflow:hidden}.pexalvo-progress-track span{display:block;height:100%;background:var(--pexalvo-accent);border-radius:20px;transition:width .3s}
 .pexalvo-coupon-form{display:flex;align-items:stretch;gap:10px;margin-bottom:10px}#pexalvo-root .pexalvo-coupon-form input[type="text"]{box-sizing:border-box;min-width:0;flex:1 1 auto;height:56px;min-height:56px;margin:0;border:1px solid #d1d5db;border-radius:10px;padding:0 16px;background:#f9fafb;color:#242438;font:inherit;font-size:16px}#pexalvo-root .pexalvo-coupon-form button{box-sizing:border-box;flex:0 0 auto;min-width:106px;max-width:45%;height:56px;min-height:56px;margin:0;border:0;border-radius:10px;background:#f5f5f7;color:#242438;padding:0 16px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}.pexalvo-coupons{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}.pexalvo-coupons span{background:#f2f2f2;padding:6px 8px;border-radius:6px;font-size:12px}.pexalvo-coupons button{border:0;background:transparent;cursor:pointer}
-.pexalvo-item.is-updating,.pexalvo-coupon-form.is-updating,.pexalvo-coupons span.is-updating,.pexalvo-cross.is-updating{opacity:.65}.pexalvo-drawer :disabled{cursor:wait}
-.pexalvo-cross-sells{margin:20px 0 12px;border:2px solid var(--pexalvo-cross-border);border-radius:8px;padding:12px 16px}.pexalvo-cross-sells h3{text-align:center;text-transform:uppercase;font-size:15px;margin:0 0 12px;padding-top:6px}.pexalvo-cross{display:grid;grid-template-columns:98px minmax(0,1fr) auto;align-items:center;gap:16px;color:inherit}.pexalvo-cross[hidden]{display:none!important}.pexalvo-cross a{text-decoration:none;color:inherit}.pexalvo-cross-image img{width:92px;height:92px;object-fit:contain;border:1px solid #ddd;border-radius:7px}.pexalvo-cross-info span,.pexalvo-cross-info strong{display:block;margin-top:4px}.pexalvo-cross-info span{font-size:16px;font-weight:650}.pexalvo-cross button,.pexalvo-options{display:inline-block;padding:10px 14px;border:0;border-radius:6px;background:#e9e9e9;color:#111!important;text-align:center;cursor:pointer;font-size:14px;font-weight:650;white-space:nowrap}.pexalvo-cross-dots{display:flex;justify-content:center;align-items:center;gap:0;flex-wrap:wrap;min-height:32px;margin-top:12px}.pexalvo-cross-dots button{align-items:center;background:transparent;border:0;border-radius:50%;cursor:pointer;display:inline-flex;height:32px;justify-content:center;padding:0;margin:0;width:24px;flex:0 0 24px}.pexalvo-cross-dots [data-pexalvo-dot]:before{background:var(--pexalvo-cross-dot);border-radius:50%;content:"";height:10px;width:10px}.pexalvo-cross-dots [data-pexalvo-dot][aria-pressed=true]:before{background:var(--pexalvo-cross-dot-active);height:14px;width:14px}
-.pexalvo-checkout-area{position:sticky;bottom:0;margin:0 -24px;padding:14px 24px 24px;background:#fff;border-top:1px solid var(--pexalvo-border);z-index:1}.pexalvo-summary{padding-top:4px}.pexalvo-summary>div{display:flex;justify-content:space-between;margin:7px 0}.pexalvo-total-row{font-size:17px}.pexalvo-actions{margin-top:16px}.pexalvo-checkout,.pexalvo-view-cart{display:block;text-align:center;text-decoration:none;border-radius:8px;padding:18px 16px;font-weight:700}.pexalvo-checkout{background:var(--pexalvo-accent);color:#fff!important;font-size:18px}.pexalvo-view-cart{color:inherit!important;margin-top:6px;padding:10px}.pexalvo-empty{align-items:center;display:flex;flex:1;flex-direction:column;justify-content:center;margin:auto;min-height:360px;padding:64px 24px;text-align:center;width:100%}.pexalvo-empty-icon{align-items:center;background:#f5f5f5;border:1px solid #e8e8e8;border-radius:50%;color:#111;display:flex;height:88px;justify-content:center;margin-bottom:24px;width:88px}.pexalvo-empty-icon svg{display:block;fill:none;height:48px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;width:48px}.pexalvo-empty p{font-size:18px;font-weight:650;line-height:1.45;margin:0;max-width:340px}.pexalvo-shop-link{align-items:center;background:var(--pexalvo-accent);border-radius:8px;color:#fff!important;display:inline-flex;font-size:15px;font-weight:700;gap:9px;justify-content:center;margin-top:24px;min-height:48px;padding:12px 22px;text-decoration:none;transition:filter .2s ease,transform .2s ease}.pexalvo-shop-link svg{fill:none;height:18px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;width:18px}.pexalvo-shop-link:hover{filter:brightness(.9);transform:translateY(-1px)}.pexalvo-shop-link:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}.pexalvo-floating{position:fixed;right:22px;bottom:22px;z-index:999997;border:0;background:var(--pexalvo-floating-bg);color:var(--pexalvo-floating-fg);width:var(--pexalvo-floating-size);height:var(--pexalvo-floating-size);border-radius:50%;box-shadow:0 7px 20px rgba(0,0,0,.22);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}.pexalvo-floating-icon{display:flex;height:var(--pexalvo-floating-icon-size,25px);width:var(--pexalvo-floating-icon-size,25px)}.pexalvo-floating-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.pexalvo-left .pexalvo-floating{left:22px;right:auto}.pexalvo-count{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;display:flex;align-items:center;justify-content:center;background:#fff;color:#111;border-radius:20px;font-size:11px;font-weight:700;border:1px solid #ddd}.pexalvo-floating .pexalvo-count{top:-3px;left:-3px;right:auto;min-width:28px;height:28px;padding:0 6px;background:var(--pexalvo-floating-badge-bg);color:var(--pexalvo-floating-badge-text);border:0;font-size:14px}.pexalvo-no-scroll{overflow:hidden}.is-loading .pexalvo-drawer:after{content:"";position:absolute;inset:72px 0 0;background:rgba(255,255,255,.4);z-index:2;pointer-events:none}
+.pexalvo-item.is-updating,.pexalvo-coupon-form.is-updating,.pexalvo-coupons span.is-updating,.pexalvo-cross.is-updating{opacity:.65}.pexalvo-drawer :disabled{cursor:not-allowed}.is-loading .pexalvo-drawer :disabled{cursor:wait}
+/* The title and navigation share a line when the drawer has enough room. */
+.pexalvo-cross-sells {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 8px 0;
+    padding: 4px 12px 10px;
+    border: 2px solid var(--pexalvo-cross-border);
+    border-radius: 8px;
+}
+.pexalvo-cross-sells h3 {
+    flex: 1 1 180px;
+    min-width: 0;
+    margin: 0;
+    padding: 6px 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    text-align: start;
+    text-wrap: pretty;
+}
+.pexalvo-cross-dots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 6px;
+    margin-inline: auto;
+    max-width: 100%;
+}
+.pexalvo-cross-track {
+    flex: 0 0 100%;
+    min-width: 0;
+    touch-action: pan-y pinch-zoom;
+}
+.pexalvo-cross {
+    display: grid;
+    grid-template-columns: min(16%, 54px) minmax(0, 1fr) fit-content(46%);
+    align-items: center;
+    gap: 6px 10px;
+    color: inherit;
+}
+.pexalvo-cross[hidden]{display:none!important}
+.pexalvo-cross a{text-decoration:none;color:inherit}
+.pexalvo-cross-image img {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+}
+.pexalvo-cross-info {
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.pexalvo-cross-info > a {display: block; font-weight: 650; text-wrap: balance;}
+.pexalvo-cross-info strong {display: block; margin-top: 3px; white-space: normal;}
+.pexalvo-cross > button, .pexalvo-cross > .pexalvo-options {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: #e9e9e9;
+    color: #111;
+    text-align: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+/* Keep the closed variation picker in the action column. The form needs the full row. */
+#pexalvo-root .pexalvo-cross > details:not([open]) {
+    grid-column: 3;
+    margin: 0;
+}
+#pexalvo-root .pexalvo-cross > details:not([open]) > summary {
+    box-sizing: border-box;
+    align-content: center;
+    min-height: 38px;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+@media (max-width: 600px), (max-height: 700px) {
+    .pexalvo-cross-sells {margin: 5px 0; padding: 4px 8px 8px;}
+    .pexalvo-cross {grid-template-columns: min(15%, 46px) minmax(0, 1fr) fit-content(48%); column-gap: 6px;}
+    .pexalvo-cross-info {font-size: 13px;}
+    .pexalvo-cross > button, .pexalvo-cross > .pexalvo-options {min-height: 42px; padding-inline: 8px;}
+    #pexalvo-root .pexalvo-cross > details:not([open]) > summary {min-height: 42px; font-size: 12px;}
+}
+.pexalvo-cross-dots button{align-items:center;background:transparent;border:0;border-radius:50%;cursor:pointer;display:inline-flex;height:32px;justify-content:center;padding:0;margin:0;width:24px;flex:0 0 24px}.pexalvo-cross-dots [data-pexalvo-dot]:before{background:var(--pexalvo-cross-dot);border-radius:50%;content:"";height:10px;width:10px}.pexalvo-cross-dots [data-pexalvo-dot][aria-pressed=true]:before{background:var(--pexalvo-cross-dot-active);height:14px;width:14px}
+.pexalvo-empty{box-sizing:border-box;overflow-wrap:anywhere;align-items:center;display:flex;flex:1;flex-direction:column;justify-content:center;margin:auto;min-height:360px;padding:64px 24px;text-align:center;width:100%}.pexalvo-empty-icon{align-items:center;background:var(--pexalvo-empty-icon-bg,#f5f5f5);border:1px solid #e8e8e8;border-radius:50%;color:var(--pexalvo-empty-icon-color,#111);display:flex;height:88px;justify-content:center;margin-bottom:24px;width:88px}.pexalvo-empty-icon svg{display:block;fill:none;height:48px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;width:48px}.pexalvo-empty p{font-size:18px;font-weight:650;line-height:1.45;margin:0;max-width:340px}#pexalvo-root .pexalvo-shop-link{box-sizing:border-box;align-items:center;background:var(--pexalvo-accent);border-radius:8px;color:var(--psc-on-accent,#fff);display:inline-flex;font-size:15px;font-weight:700;gap:9px;justify-content:center;margin-top:24px;min-height:48px;padding:12px 22px;text-decoration:none;transition:transform .2s ease}.pexalvo-shop-link svg{fill:none;height:18px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;width:18px}.pexalvo-shop-link:hover{text-decoration:underline;text-underline-offset:3px;transform:translateY(-1px)}.pexalvo-shop-link:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}.pexalvo-floating{position:fixed;left:var(--pexalvo-floating-left,auto);right:var(--pexalvo-floating-right,22px);bottom:22px;z-index:999997;border:0;background:var(--pexalvo-floating-bg);color:var(--pexalvo-floating-fg);width:var(--pexalvo-floating-size);height:var(--pexalvo-floating-size);border-radius:50%;box-shadow:0 7px 20px rgba(0,0,0,.22);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}.pexalvo-floating-icon{display:flex;height:var(--pexalvo-floating-icon-size,25px);width:var(--pexalvo-floating-icon-size,25px)}.pexalvo-floating-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.pexalvo-left .pexalvo-floating{left:var(--pexalvo-floating-left,22px);right:var(--pexalvo-floating-right,auto)}.pexalvo-count{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;display:flex;align-items:center;justify-content:center;background:#fff;color:#111;border-radius:20px;font-size:11px;font-weight:700;border:1px solid #ddd}.pexalvo-floating .pexalvo-count{top:-3px;left:-3px;right:auto;min-width:28px;height:28px;padding:0 6px;background:var(--pexalvo-floating-badge-bg);color:var(--pexalvo-floating-badge-text);border:0;font-size:14px}.pexalvo-no-scroll{overflow:hidden}.is-loading .pexalvo-drawer:after{content:"";position:absolute;inset:72px 0 0;background:rgba(255,255,255,.4);z-index:2;pointer-events:none}
 .pexalvo-floating:hover{background:var(--pexalvo-floating-hover)}.pexalvo-drawer :focus-visible,.pexalvo-floating:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 .pexalvo-shortcode-launcher{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:var(--pexalvo-launcher-width);height:var(--pexalvo-launcher-height);border:0;background:var(--pexalvo-launcher-bg);color:var(--pexalvo-launcher-fg);padding:10px;cursor:pointer;font:inherit;transition:background .2s}.pexalvo-shortcode-launcher:hover{background:var(--pexalvo-launcher-hover)}.pexalvo-shortcode-launcher .pexalvo-count{top:-9px;right:-9px;min-width:22px;height:22px;padding:0 5px;background:var(--pexalvo-badge-bg);color:var(--pexalvo-badge-text);border:0;font-size:12px}.pexalvo-shortcode-launcher:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.pexalvo-launcher-icon{position:relative;display:block;width:26px;height:26px;line-height:1}.pexalvo-launcher-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.pexalvo-launcher-label{font-weight:600}.pexalvo-launcher-total{font-weight:600;font-size:20px;white-space:nowrap}.pexalvo-launcher-total .woocommerce-Price-amount{color:inherit}
-@media(max-width:600px){.pexalvo-drawer{width:100vw}.pexalvo-inner{padding-left:16px;padding-right:16px}.pexalvo-header{padding:0 16px}.pexalvo-item{gap:12px}.pexalvo-thumb{width:78px;flex-basis:78px}.pexalvo-thumb img{width:78px;height:78px}.pexalvo-name{font-size:15px}.pexalvo-cross-sells{padding:12px}.pexalvo-cross{grid-template-columns:74px minmax(0,1fr)}.pexalvo-cross-image img{width:70px;height:70px}.pexalvo-cross>button,.pexalvo-cross>.pexalvo-options{grid-column:2}.pexalvo-checkout-area{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
-@media(prefers-reduced-motion:reduce){.pexalvo-drawer,.pexalvo-overlay{transition:none}}
-
-/* Keep fixed regions when they fit; let the outer area scroll at shorter heights. */
-.pexalvo-content{overflow-x:hidden;overflow-y:hidden;min-height:0;overscroll-behavior:contain}.pexalvo-inner{box-sizing:border-box;height:100%;min-height:0;overflow:visible;padding:10px 24px 0;display:flex;flex-direction:column}.pexalvo-items{flex:1 1 auto;min-height:120px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:8px}.pexalvo-item{padding-bottom:14px;margin-bottom:12px}.pexalvo-shipping-progress{flex:0 0 auto;padding:9px 12px;margin:8px 0}.pexalvo-shipping-progress p{margin-bottom:6px;font-size:12px}.pexalvo-progress-track{height:6px}.pexalvo-coupon-form{flex:0 0 auto;margin-bottom:5px}.pexalvo-coupons{flex:0 0 auto;margin-bottom:5px}.pexalvo-cross-sells{flex:0 0 auto;margin:8px 0;padding:8px 12px}.pexalvo-cross-sells h3{font-size:13px;margin-bottom:6px}.pexalvo-cross{grid-template-columns:72px minmax(0,1fr) auto;gap:10px}.pexalvo-cross-image img{width:68px;height:68px}.pexalvo-cross-info span{font-size:14px}.pexalvo-cross button,.pexalvo-options{padding:8px 10px;font-size:12px}.pexalvo-cross-dots{min-height:12px;margin-top:5px}.pexalvo-checkout-area{position:sticky;flex:0 0 auto;margin:0 -24px;padding:9px 24px 10px}.pexalvo-summary{padding-top:0}.pexalvo-summary>div{margin:4px 0;font-size:14px}.pexalvo-total-row{font-size:16px!important}.pexalvo-actions{margin-top:8px}.pexalvo-checkout{padding:13px 16px;font-size:16px}.pexalvo-view-cart{margin-top:3px;padding:6px}
-@media(max-width:600px){.pexalvo-inner{padding-left:16px;padding-right:16px}.pexalvo-items{min-height:90px}.pexalvo-checkout-area{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
-
-/* Short content areas use one outer scroller instead of nested scrollbars. */
-.pexalvo-content.is-overflowing{overflow-y:auto}
-.pexalvo-content.is-overflowing .pexalvo-inner{height:auto;min-height:100%}
-.pexalvo-content.is-overflowing .pexalvo-items{flex:none;overflow:visible;scrollbar-gutter:auto}
-
-/* Tablet and phone layout. */
-@media(max-width:1024px) and (min-width:601px){.pexalvo-drawer{width:min(var(--pexalvo-width),82vw)}.pexalvo-inner{padding-left:20px;padding-right:20px}.pexalvo-checkout-area{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}.pexalvo-item{gap:14px}.pexalvo-cross{grid-template-columns:68px minmax(0,1fr) auto}.pexalvo-cross-image img{width:64px;height:64px}}
-@media(max-width:600px){.pexalvo-header{height:60px;padding:0 16px}.pexalvo-header h2{font-size:19px}.pexalvo-close{min-width:44px;min-height:44px}.pexalvo-item{gap:11px;padding-bottom:10px;margin-bottom:9px}.pexalvo-thumb{width:70px;flex-basis:70px}.pexalvo-thumb img{width:70px;height:70px}.pexalvo-name{font-size:14px}.pexalvo-details-toggle,.pexalvo-details-placeholder{font-size:13px}.pexalvo-unit-price{font-size:12px}.pexalvo-qty button{width:40px;height:40px}.pexalvo-qty input{height:40px;width:40px}.pexalvo-line-total{font-size:14px}.pexalvo-shipping-progress{padding:7px 9px;margin:5px 0}.pexalvo-cross-sells{margin:5px 0;padding:7px 9px}.pexalvo-cross{grid-template-columns:58px minmax(0,1fr);gap:8px}.pexalvo-cross-image img{width:54px;height:54px}.pexalvo-cross-info span{font-size:13px}.pexalvo-cross>button,.pexalvo-cross>.pexalvo-options{grid-column:2;width:auto;justify-self:start;padding:7px 9px}.pexalvo-cross-dots{margin-top:3px}.pexalvo-checkout-area{padding-top:7px;padding-bottom:7px}.pexalvo-summary>div{margin:3px 0}.pexalvo-actions{margin-top:6px}.pexalvo-checkout{min-height:44px;padding:10px 12px}.pexalvo-view-cart{min-height:34px}.pexalvo-floating{right:14px;bottom:14px}.pexalvo-left .pexalvo-floating{left:14px}}
-@media(max-width:600px){.pexalvo-empty{min-height:300px;padding:48px 16px}.pexalvo-empty-icon{height:76px;margin-bottom:20px;width:76px}.pexalvo-empty-icon svg{height:42px;width:42px}.pexalvo-empty p{font-size:16px}.pexalvo-shop-link{margin-top:20px;width:100%}}
-@media(max-height:700px){.pexalvo-header{height:56px}.pexalvo-inner{padding-top:6px}.pexalvo-items{min-height:80px}.pexalvo-shipping-progress{padding:6px 9px;margin:4px 0}.pexalvo-shipping-progress p{margin-bottom:4px}.pexalvo-coupon-form{margin-bottom:3px}.pexalvo-cross-sells{margin:4px 0;padding:5px 8px}.pexalvo-cross-sells h3{margin-bottom:3px}.pexalvo-cross-image img{width:50px;height:50px}.pexalvo-cross{grid-template-columns:54px minmax(0,1fr) auto}.pexalvo-cross-dots{margin-top:2px}.pexalvo-checkout-area{padding-top:5px;padding-bottom:5px}.pexalvo-actions{margin-top:4px}.pexalvo-checkout{padding:9px 12px}.pexalvo-view-cart{padding:3px}}
-@media(max-width:600px) and (orientation:landscape){.pexalvo-cross-sells{padding-top:4px;padding-bottom:4px}.pexalvo-cross-image img{width:46px;height:46px}.pexalvo-cross{grid-template-columns:50px minmax(0,1fr) auto}.pexalvo-cross>button,.pexalvo-cross>.pexalvo-options{grid-column:auto}.pexalvo-shipping-progress p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-@media(max-width:600px) and (max-height:700px) and (orientation:portrait){.pexalvo-cross{grid-template-columns:50px minmax(0,1fr)}.pexalvo-cross>button,.pexalvo-cross>.pexalvo-options{grid-column:2}}
-
-.pexalvo-device-icon{display:inline-flex}.pexalvo-device-icon-tablet,.pexalvo-device-icon-mobile{display:none}
-@media(max-width:980px){.pexalvo-device-icon-desktop{display:none}.pexalvo-device-icon-tablet{display:inline-flex}#pexalvo-root[data-pexalvo-position-tablet="right"] .pexalvo-drawer{right:0;left:auto;transform:translateX(105%)}#pexalvo-root[data-pexalvo-position-tablet="left"] .pexalvo-drawer{left:0;right:auto;transform:translateX(-105%)}#pexalvo-root.is-open[data-pexalvo-position-tablet] .pexalvo-drawer{transform:translateX(0)}#pexalvo-root[data-pexalvo-position-tablet="right"] .pexalvo-floating{right:22px;left:auto}#pexalvo-root[data-pexalvo-position-tablet="left"] .pexalvo-floating{left:22px;right:auto}}
-@media(max-width:767px){.pexalvo-device-icon-tablet{display:none}.pexalvo-device-icon-mobile{display:inline-flex}#pexalvo-root[data-pexalvo-position-mobile="right"] .pexalvo-drawer{right:0;left:auto;transform:translateX(105%)}#pexalvo-root[data-pexalvo-position-mobile="left"] .pexalvo-drawer{left:0;right:auto;transform:translateX(-105%)}#pexalvo-root.is-open[data-pexalvo-position-mobile] .pexalvo-drawer{transform:translateX(0)}#pexalvo-root[data-pexalvo-position-mobile="right"] .pexalvo-floating{right:14px;left:auto}#pexalvo-root[data-pexalvo-position-mobile="left"] .pexalvo-floating{left:14px;right:auto}}
-
-/* Compact product header: remove action stays above details and uses no extra row. */
-.pexalvo-item-head{align-items:flex-start}.pexalvo-item-head .pexalvo-remove{align-self:flex-start;position:relative;top:-8px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;margin:0;padding:0;line-height:1}.pexalvo-product-info{padding-top:0}.pexalvo-details-toggle,.pexalvo-details-placeholder{margin-top:1px}.pexalvo-unit-price{display:none!important}
-
-.pexalvo-item-head .pexalvo-remove {
-	font-size: 24px;
+@media(max-width:600px){.pexalvo-drawer{width:100vw}}
+@media(prefers-reduced-motion:reduce){
+    .pexalvo-drawer,.pexalvo-overlay,.pexalvo-progress-track span,#pexalvo-root .pexalvo-shop-link {transition:none}
+    .pexalvo-shop-link:hover {transform:none}
 }
 
-/* Product and recommendation thumbnails always share the same size. */
-:root{--pexalvo-card-thumb:68px}.pexalvo-thumb{width:var(--pexalvo-card-thumb);flex:0 0 var(--pexalvo-card-thumb)}.pexalvo-thumb img,.pexalvo-cross-image img{width:var(--pexalvo-card-thumb);height:var(--pexalvo-card-thumb)}
-@media(max-width:1024px) and (min-width:601px){:root{--pexalvo-card-thumb:64px}}
-@media(max-width:600px){:root{--pexalvo-card-thumb:54px}}
-@media(max-width:600px) and (orientation:landscape){:root{--pexalvo-card-thumb:46px}}
+.pexalvo-shipping-progress{flex:0 0 auto;padding:9px 12px;margin:8px 0}.pexalvo-shipping-progress p{margin-bottom:6px;font-size:12px}.pexalvo-progress-track{height:6px}.pexalvo-coupon-form{flex:0 0 auto;margin-bottom:5px}.pexalvo-coupons{flex:0 0 auto;margin-bottom:5px}
+
+
+/* Tablet and phone layout. */
+@media(max-width:1024px) and (min-width:601px){.pexalvo-drawer{width:min(var(--pexalvo-width),82vw)}}
+@media(max-width:600px){.pexalvo-close{min-width:44px;min-height:44px}.pexalvo-details-toggle,.pexalvo-details-placeholder{font-size:13px}.pexalvo-unit-price{font-size:12px}.pexalvo-shipping-progress{padding:7px 9px;margin:5px 0}.pexalvo-floating{right:var(--pexalvo-floating-right,14px);bottom:14px}.pexalvo-left .pexalvo-floating{left:var(--pexalvo-floating-left,14px);right:var(--pexalvo-floating-right,auto)}}
+@media(max-width:600px){.pexalvo-empty{min-height:300px;padding:48px 16px}.pexalvo-empty-icon{height:76px;margin-bottom:20px;width:76px}.pexalvo-empty-icon svg{height:42px;width:42px}.pexalvo-empty p{font-size:16px}.pexalvo-shop-link{margin-top:20px;width:100%}}
+@media(max-height:700px){.pexalvo-shipping-progress{padding:6px 9px;margin:4px 0}.pexalvo-shipping-progress p{margin-bottom:4px}.pexalvo-coupon-form{margin-bottom:3px}}
+.pexalvo-shipping-progress p{overflow-wrap:anywhere}
+
+.pexalvo-device-icon{display:none}.pexalvo-device-icon-desktop{display:inline-flex}
 
 /* Keep prices and currency symbols together in recommendation cards. */
-.pexalvo-cross-info strong,.pexalvo-cross-info .woocommerce-Price-amount,.pexalvo-cross-info .woocommerce-Price-currencySymbol{white-space:nowrap}.pexalvo-cross-track{touch-action:pan-y}
+.pexalvo-cross-info .woocommerce-Price-amount,.pexalvo-cross-info .woocommerce-Price-currencySymbol{white-space:nowrap}
 
 /* Override theme rules that render the currency symbol as a block. */
-.pexalvo-cross-info strong{display:block!important;width:max-content;max-width:100%;white-space:nowrap!important}.pexalvo-cross-info strong .woocommerce-Price-amount,.pexalvo-cross-info strong bdi{display:inline-flex!important;align-items:baseline;flex-wrap:nowrap;white-space:nowrap!important}.pexalvo-cross-info strong .woocommerce-Price-currencySymbol{display:inline!important;float:none!important;position:static!important;width:auto!important;margin:0!important;white-space:nowrap!important}
+.pexalvo-cross-info strong .woocommerce-Price-amount,.pexalvo-cross-info strong bdi{display:inline-flex!important;align-items:baseline;flex-wrap:nowrap;white-space:nowrap!important}.pexalvo-cross-info strong .woocommerce-Price-currencySymbol{display:inline!important;float:none!important;position:static!important;width:auto!important;margin:0!important;white-space:nowrap!important}
 
 /* Inline sale amounts let WooCommerce's del decoration reach the original price. */
 .pexalvo-cross-info strong :is(del,ins) :is(.woocommerce-Price-amount,bdi) {
@@ -74,18 +159,13 @@
 
 /* Responsive launcher price typography controlled from plugin settings. */
 .pexalvo-shortcode-launcher .pexalvo-launcher-total{font-size:var(--pexalvo-launcher-font)!important}
-@media(max-width:980px){.pexalvo-shortcode-launcher .pexalvo-launcher-total{font-size:var(--pexalvo-launcher-font-tablet)!important}}
-@media(max-width:767px){.pexalvo-shortcode-launcher .pexalvo-launcher-total{font-size:var(--pexalvo-launcher-font-mobile)!important}}
 .pexalvo-shortcode-launcher{color:var(--pexalvo-launcher-fg)!important}
 .pexalvo-shortcode-launcher .pexalvo-count{background:var(--pexalvo-badge-bg)!important;color:var(--pexalvo-badge-text)!important}
 .pexalvo-shortcode-launcher{width:var(--pexalvo-launcher-width)!important;height:var(--pexalvo-launcher-height)!important;min-width:var(--pexalvo-launcher-width)!important;min-height:var(--pexalvo-launcher-height)!important}
-@media(min-width:601px){.pexalvo-name{font-size:14px;line-height:1.3}.pexalvo-qty button,.pexalvo-qty input{height:26px}.pexalvo-qty button{width:26px;font-size:14px}.pexalvo-qty input{width:32px;font-size:13px}}
-@media(max-width:980px){.pexalvo-shortcode-launcher{width:var(--pexalvo-launcher-width-tablet)!important;height:var(--pexalvo-launcher-height-tablet)!important;min-width:var(--pexalvo-launcher-width-tablet)!important;min-height:var(--pexalvo-launcher-height-tablet)!important}}
-@media(max-width:767px){.pexalvo-shortcode-launcher{width:var(--pexalvo-launcher-width-mobile)!important;height:var(--pexalvo-launcher-height-mobile)!important;min-width:var(--pexalvo-launcher-width-mobile)!important;min-height:var(--pexalvo-launcher-height-mobile)!important}}
 
 /* Keep the native WordPress menu launcher inside Divi mobile navigation. */
-@media(max-width:980px){li.pexalvo-menu-launcher-item{align-items:center;box-sizing:border-box;clear:both;display:flex;float:none;justify-content:center;line-height:normal;max-width:100%;overflow:visible;position:relative;width:100%}li.pexalvo-menu-launcher-item>.pexalvo-shortcode-launcher{box-sizing:border-box;flex:0 1 auto;margin-inline:auto!important;max-width:100%;min-width:0!important;position:relative;width:min(var(--pexalvo-launcher-width-tablet),100%)!important}}
-@media(max-width:767px){li.pexalvo-menu-launcher-item>.pexalvo-shortcode-launcher{min-height:44px!important;width:min(var(--pexalvo-launcher-width-mobile),100%)!important}}
+@media(max-width:980px){li.pexalvo-menu-launcher-item{align-items:center;box-sizing:border-box;clear:both;display:flex;float:none;justify-content:center;line-height:normal;max-width:100%;overflow:visible;position:relative;width:100%}li.pexalvo-menu-launcher-item>.pexalvo-shortcode-launcher{box-sizing:border-box;flex:0 1 auto;margin-inline:auto!important;max-width:100%;min-width:0!important;position:relative;width:min(var(--pexalvo-launcher-width),100%)!important}}
+@media(max-width:767px){li.pexalvo-menu-launcher-item>.pexalvo-shortcode-launcher{min-height:44px!important;width:min(var(--pexalvo-launcher-width),100%)!important}}
 
 /* A narrow menu launcher must not squeeze the icon beneath its counter. */
 li.pexalvo-menu-launcher-item>.pexalvo-shortcode-launcher{gap:12px;min-width:max-content!important}
@@ -99,6 +179,7 @@ li.pexalvo-menu-launcher-item>.pexalvo-shortcode-launcher .pexalvo-count{box-siz
 @media(max-width:600px){.pexalvo-loading-overlay{inset:60px 0 0}}
 /* Quantity buttons remain queueable while a quantity update is in flight. */
 #pexalvo-root.is-quantity-loading .pexalvo-loading-overlay{pointer-events:none}
+#pexalvo-root.is-awaiting-content .pexalvo-content{visibility:hidden}
 #pexalvo-root.is-quantity-loading .pexalvo-content{pointer-events:none}
 #pexalvo-root.is-quantity-loading .pexalvo-qty button[data-pexalvo-inc],
 #pexalvo-root.is-quantity-loading .pexalvo-qty button[data-pexalvo-dec]{pointer-events:auto}
@@ -110,9 +191,7 @@ li.pexalvo-menu-launcher-item>.pexalvo-shortcode-launcher .pexalvo-count{box-siz
 /* Divi's canvas breakpoint can differ from the window hosting the floating button.
    These attributes are set only by the Visual Builder package. */
 html[data-pexalvo-preview-device] .pexalvo-device-icon{display:none}
-html[data-pexalvo-preview-device="desktop"] .pexalvo-device-icon-desktop,
-html[data-pexalvo-preview-device="tablet"] .pexalvo-device-icon-tablet,
-html[data-pexalvo-preview-device="mobile"] .pexalvo-device-icon-mobile{display:inline-flex}
+html[data-pexalvo-preview-device] .pexalvo-device-icon[data-pexalvo-preview-active]{display:inline-flex}
 html[data-pexalvo-preview-device] #pexalvo-root[data-pexalvo-preview-position="left"] .pexalvo-floating{left:22px;right:auto}
 html[data-pexalvo-preview-device] #pexalvo-root[data-pexalvo-preview-position="right"] .pexalvo-floating{right:22px;left:auto}
 html[data-pexalvo-preview-device="mobile"] #pexalvo-root[data-pexalvo-preview-position="left"] .pexalvo-floating{left:14px}
@@ -122,83 +201,375 @@ html[data-pexalvo-preview-device] #pexalvo-root[data-pexalvo-preview-position="r
 html[data-pexalvo-preview-device] #pexalvo-root.is-open .pexalvo-drawer{transform:translateX(0)}
 
 /* A quiet scrollbar on the drawer's active scrolling region only. */
-#pexalvo-root .pexalvo-content,
-#pexalvo-root .pexalvo-items{scrollbar-width:thin;scrollbar-color:#d6d6db transparent}
+#pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer){scrollbar-width:thin;scrollbar-color:#d6d6db transparent}
 @supports selector(::-webkit-scrollbar){
- #pexalvo-root .pexalvo-content,#pexalvo-root .pexalvo-items{scrollbar-width:auto;scrollbar-color:auto}
- #pexalvo-root .pexalvo-content::-webkit-scrollbar,#pexalvo-root .pexalvo-items::-webkit-scrollbar{width:6px;height:6px}
- #pexalvo-root .pexalvo-content::-webkit-scrollbar-track,#pexalvo-root .pexalvo-items::-webkit-scrollbar-track{background:transparent}
- #pexalvo-root .pexalvo-content::-webkit-scrollbar-thumb,#pexalvo-root .pexalvo-items::-webkit-scrollbar-thumb{background:#d6d6db;border-radius:8px}
- #pexalvo-root .pexalvo-content::-webkit-scrollbar-thumb:hover,#pexalvo-root .pexalvo-items::-webkit-scrollbar-thumb:hover{background:#bdbdc5}
- #pexalvo-root .pexalvo-content::-webkit-scrollbar-button,#pexalvo-root .pexalvo-items::-webkit-scrollbar-button{display:none;width:0;height:0}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer){scrollbar-width:auto;scrollbar-color:auto}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer)::-webkit-scrollbar{width:6px;height:6px}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer)::-webkit-scrollbar-track{background:transparent}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer)::-webkit-scrollbar-thumb{background:#d6d6db;border-radius:8px}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer)::-webkit-scrollbar-thumb:hover{background:#bdbdc5}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer)::-webkit-scrollbar-button{display:none;width:0;height:0}
 }
 @media(forced-colors:active){
- #pexalvo-root .pexalvo-content,#pexalvo-root .pexalvo-items{scrollbar-color:auto;scrollbar-width:auto}
- #pexalvo-root .pexalvo-content::-webkit-scrollbar,#pexalvo-root .pexalvo-items::-webkit-scrollbar{width:14px;height:14px}
- #pexalvo-root .pexalvo-content::-webkit-scrollbar-thumb,#pexalvo-root .pexalvo-items::-webkit-scrollbar-thumb{background:ButtonText}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer){scrollbar-color:auto;scrollbar-width:auto}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer)::-webkit-scrollbar{width:14px;height:14px}
+ #pexalvo-root :is(.pexalvo-content,.pexalvo-items,.pexalvo-flow,.pexalvo-drawer)::-webkit-scrollbar-thumb{background:ButtonText}
 }
 /* Shipping choices use isolated names and styles to avoid native checkout handlers. */
 .pexalvo-checkout-area .pexalvo-shipping-methods{min-width:0;margin:0 0 9px;padding:0;border:0}
 .pexalvo-shipping-methods>label{display:block;margin:0 0 4px;font-size:14px;font-weight:600;color:inherit}
 .pexalvo-shipping-select{position:relative}
-.pexalvo-shipping-select:after{content:"";position:absolute;right:16px;top:50%;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-65%) rotate(45deg);pointer-events:none}
-.pexalvo-shipping-methods select{box-sizing:border-box;appearance:none;display:block;width:100%;max-width:100%;min-height:44px;margin:0;padding:8px 40px 8px 12px;border:1px solid var(--pexalvo-border);border-radius:6px;background:var(--pexalvo-bg);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.pexalvo-shipping-select:after{content:"";position:absolute;right:16px;top:50%;width:5px;height:5px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-65%) rotate(45deg);pointer-events:none}
+.pexalvo-shipping-methods select{box-sizing:border-box;appearance:none;display:block;width:100%;max-width:100%;min-height:38px;margin:0;padding:6px 36px 6px 12px;border:1px solid var(--pexalvo-border);border-radius:6px;background:var(--pexalvo-bg);color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .pexalvo-shipping-methods select:focus-visible{outline:2px solid var(--pexalvo-accent);outline-offset:2px}
 .pexalvo-shipping-methods select:disabled{cursor:wait;opacity:.65}
-@media(max-width:600px){.pexalvo-shipping-methods select{font-size:16px}}
-.pexalvo-checkout-area .pexalvo-view-cart{transform:translateY(4px)}
+@media(max-width:600px){.pexalvo-shipping-methods select{min-height:40px;font-size:clamp(13px,4cqi,16px)}}
+
 @media(forced-colors:active){.pexalvo-shipping-select:after{display:none}.pexalvo-shipping-methods select{appearance:auto}}
+
+/* The destination label is a grid. Share the field's row with its chevron,
+   even when the region field switches between a select and a text input. */
+@media (forced-colors:none) {
+    #pexalvo-root .psc-destination label:has(> select) > select {
+        grid-area:2 / 1; appearance:none; background-image:none;
+        padding-inline-end:40px; cursor:pointer;
+    }
+    #pexalvo-root .psc-destination label:has(> select)::after {
+        content:""; grid-area:2 / 1; place-self:center end;
+        width:6px; height:6px; margin-inline-end:16px;
+        border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+        transform:translateY(-2px) rotate(45deg); pointer-events:none;
+    }
+}
 
 /* Cross-sell transitions keep both cards in one clipped grid cell. */
 .pexalvo-cross-track.is-sliding{display:grid;overflow:hidden}.pexalvo-cross-track.is-sliding>.pexalvo-cross{grid-area:1/1;align-self:start;min-width:0}.pexalvo-cross-track.is-sliding>[aria-hidden=true]{pointer-events:none}
 
-
-
 /* Reference insets and image-to-text spacing. */
-@media(min-width:1025px){
- .pexalvo-header{padding-left:22px;padding-right:22px}
- .pexalvo-inner{padding-left:23px;padding-right:23px}
- .pexalvo-checkout-area{margin-left:-23px;margin-right:-23px;padding-left:23px;padding-right:23px}
-}
+
 @media(min-width:601px){
- .pexalvo-item{column-gap:19px}
- .pexalvo-cross-sells{padding-left:13px;padding-right:13px}
- .pexalvo-cross{column-gap:10px}
- .pexalvo-cross-dots{column-gap:6px}
+
  .pexalvo-coupon-form{column-gap:14px}
  #pexalvo-root .pexalvo-coupon-form input[type="text"],
  #pexalvo-root .pexalvo-coupon-form button{height:42px;min-height:42px}
- .pexalvo-shipping-methods select{padding-left:12px;padding-right:44px}
-}
-
-/* Compact desktop rows and footer to leave flexible space above cross-sells. */
-@media (min-width: 1025px) and (min-height: 701px) {
- .pexalvo-header{box-sizing:border-box;height:64px;padding-top:11px}
- .pexalvo-loading-overlay{inset-block-start:64px}
- .pexalvo-inner{padding-top:12px}
- .pexalvo-item{padding-bottom:9px}
- .pexalvo-details-toggle,.pexalvo-details-placeholder{padding-bottom:2px}
- .pexalvo-item-foot{margin-top:0}
- .pexalvo-checkout-area{padding-bottom:2px}
- .pexalvo-actions{margin-top:0}
- .pexalvo-checkout-area .pexalvo-view-cart{margin-top:0;padding-top:2px;padding-bottom:2px;transform:none}
 }
 
 /* Drawer font sizes calibrated to matching text in the reference capture. */
 @media(min-width:601px){
- .pexalvo-header h2{font-size:21px}
- .pexalvo-name{font-size:14px}
- .pexalvo-details-toggle{font-size:13px}
- .pexalvo-line-total{font-size:16px}
- .pexalvo-qty input{font-size:13px}
- .pexalvo-cross-sells h3{font-size:13px}
- .pexalvo-cross-info span,.pexalvo-cross-info strong{font-size:14px}
- .pexalvo-cross button,.pexalvo-options{font-size:12px}
- .pexalvo-shipping-methods select{font-size:14px}
+
  #pexalvo-root .pexalvo-coupon-form input[type="text"]{font-size:12px}
  #pexalvo-root .pexalvo-coupon-form button{font-size:12px}
- .pexalvo-summary>div{font-size:14px}
- .pexalvo-summary .pexalvo-total-row{font-size:16px!important}
- .pexalvo-checkout{font-size:16px}
- .pexalvo-view-cart{font-size:14px}
+
+}
+
+/* The fixed top and bottom edges also cover browsers without dynamic viewport units. */
+#pexalvo-root .pexalvo-drawer {
+    --psc-gutter: 22px;
+    --psc-muted: color-mix(in srgb, var(--pexalvo-text) 75%, var(--pexalvo-bg));
+    --psc-link-base: color-mix(in srgb, var(--pexalvo-accent) 86%, var(--pexalvo-text));
+    --psc-link: var(--psc-link-base, var(--pexalvo-text));
+    --psc-on-accent: #fff;
+    --psc-control: color-mix(in srgb, var(--pexalvo-text) 17%, var(--pexalvo-bg));
+    --psc-header: 61px;
+    container: pexalvo-cart / inline-size;
+    height: 100dvh;
+    overflow: hidden;
+    color: var(--pexalvo-text);
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+}
+/* Keep the shop's fill and hue. Limit lightness only for text on the light drawer. */
+@supports (color: lab(from red l a b)) {
+    #pexalvo-root .pexalvo-drawer {
+        --psc-link: lab(from var(--psc-link-base) min(l, 44) a b);
+        /* L* near 49 separates dark and light fills for black or white text. */
+        --psc-on-accent: lab(from var(--pexalvo-accent) clamp(0, (49.4 - l) * 1000, 100) 0 0);
+    }
+}
+@supports (color: contrast-color(red)) {
+    #pexalvo-root .pexalvo-drawer {--psc-on-accent:contrast-color(var(--pexalvo-accent))}
+}
+#pexalvo-root .pexalvo-header {
+    min-height: var(--psc-header);
+    height: auto;
+    gap: 10px;
+    justify-content: flex-start;
+    padding: 5px calc(var(--psc-gutter) - 8px) 5px var(--psc-gutter);
+    box-sizing: border-box;
+}
+#pexalvo-root .pexalvo-heading {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    gap: inherit;
+}
+#pexalvo-root .pexalvo-header h2 {
+    min-width: 0;
+    font: inherit;
+    font-size: 21px;
+    font-weight: 400;
+    letter-spacing: -.03em;
+    padding: 0;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+#pexalvo-root .pexalvo-article-count {color: var(--psc-muted); font-size: 13px; flex: none}
+#pexalvo-root .pexalvo-drawer :is(.pexalvo-bag svg,.pexalvo-remove svg,.pexalvo-arrows svg,.pexalvo-checkout svg) {
+    display: block;
+    flex: none;
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+#pexalvo-root .pexalvo-header .pexalvo-bag {display:flex; flex:none; color:var(--pexalvo-accent)}
+#pexalvo-root .pexalvo-drawer .pexalvo-bag svg {width:26px; height:26px; stroke-width:2.2}
+#pexalvo-root .pexalvo-close {width:40px; height:40px; padding:0; margin-inline-start:auto; flex:none; font: 26px/1 sans-serif}
+#pexalvo-root .pexalvo-loading-overlay {inset-block-start:var(--psc-header)}
+#pexalvo-root .pexalvo-notice {max-height:24vh; overflow:auto; overflow-wrap:anywhere; flex:none; padding-inline:var(--psc-gutter)}
+#pexalvo-root .pexalvo-content,
+#pexalvo-root .pexalvo-inner {
+    display:flex;
+    flex-direction:column;
+    padding:0;
+    height:auto;
+    min-height:0;
+    flex:1 1 auto;
+}
+#pexalvo-root .pexalvo-content {overflow-y:auto}
+#pexalvo-root .pexalvo-flow {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: min(84px, 21vh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 10px;
+    padding: 20px var(--psc-gutter) 0;
+}
+/* Only the product list consumes the space left by rewards, offers and totals. */
+#pexalvo-root .pexalvo-flow > * {flex-shrink:0}
+#pexalvo-root .pexalvo-items {
+    flex: 1 1 auto;
+    min-height: 88px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 6px;
+    /* Leave room for focus outlines and keep the scrollbar at the drawer edge. */
+    margin: -4px calc(-1 * var(--psc-gutter)) 0;
+    padding: 4px 0 0;
+}
+#pexalvo-root .pexalvo-content.is-overflowing .pexalvo-items {flex:none; overflow:visible}
+/* Each row owns its gutters so the full remove target fits inside the row. */
+#pexalvo-root .pexalvo-item {
+    position:relative; align-items:flex-start; gap:15px; margin:0;
+    padding:0 var(--psc-gutter) 10px; border:0;
+}
+#pexalvo-root .pexalvo-item + .pexalvo-item {padding-top:11px}
+#pexalvo-root .pexalvo-item + .pexalvo-item::before {
+    content:""; position:absolute; inset-inline:var(--psc-gutter); top:0;
+    border-top:1px solid var(--pexalvo-border);
+}
+/* Use compact defaults for purchased items while respecting custom Pro sizes. */
+#pexalvo-root .pexalvo-thumb {
+    flex:0 0 var(--psc-image,var(--psc-item-image,56px));
+    max-width:calc((100% - 2px - 2 * var(--psc-padding,var(--psc-offer-inset,13px))) * .22);
+}
+#pexalvo-root .pexalvo-thumb img {
+    display:block; width:100%; height:auto; aspect-ratio:1; object-fit:contain;
+    box-sizing:border-box; border:0; border-radius:7px; margin:0;
+}
+#pexalvo-root .pexalvo-item-head {align-items:baseline; gap:10px; min-height:19px}
+#pexalvo-root .pexalvo-product-info {flex:1; min-width:0}
+#pexalvo-root .pexalvo-name {
+    font-size:var(--psc-size,var(--psc-item-title,14px)); font-weight:400; line-height:1.25;
+    overflow-wrap:anywhere; color:inherit; text-wrap:balance;
+}
+#pexalvo-root .pexalvo-item-controls {
+    display:flex; flex:none; align-items:center; justify-content:flex-end;
+    gap:6px; max-width:100%; margin-inline-start:auto; overflow-wrap:anywhere;
+}
+#pexalvo-root .pexalvo-remove {
+    --psc-remove-width:32px;
+    display:grid; place-items:center; flex:none; padding:0;
+    height:38px; width:var(--psc-remove-width); border-radius:7px;
+    /* The visible stroke is 6px from the icon centre. Keep the full hit area. */
+    margin-inline-end:calc(6px - var(--psc-remove-width) / 2);
+    color:var(--psc-muted);
+    color:color-mix(in srgb,var(--pexalvo-text) 55%,var(--pexalvo-bg));
+}
+#pexalvo-root .pexalvo-drawer .pexalvo-remove svg {width:16px; height:16px}
+#pexalvo-root .pexalvo-remove:hover {background:#ffeff0; color:#a61d2d}
+#pexalvo-root .pexalvo-qty {
+    flex:none; align-items:center; border-color:var(--psc-control,var(--pexalvo-border));
+    border-radius:7px; overflow:visible;
+}
+#pexalvo-root .pexalvo-qty :is(button,input) {
+    box-sizing:border-box; width:26px; height:26px; margin:0; padding:0;
+    border:0; border-radius:7px; background:transparent; color:inherit;
+    font:inherit; font-size:15px; line-height:1; text-align:center;
+}
+#pexalvo-root .pexalvo-qty input {width:24px; font-size:13px}
+/* Retain the compact stepper until the quantity actually needs more room. */
+@supports (field-sizing:content) {
+    #pexalvo-root .pexalvo-qty input {field-sizing:content; width:auto; min-width:24px; max-width:12ch}
+}
+@supports not (field-sizing:content) {
+    #pexalvo-root .pexalvo-qty input:focus {width:8ch}
+}
+#pexalvo-root .pexalvo-qty button {position:relative}
+#pexalvo-root .pexalvo-qty button::after {content:""; position:absolute; inset:-7px 0}
+#pexalvo-root .pexalvo-qty button:hover,
+#pexalvo-root .pexalvo-arrows button:hover {background:color-mix(in srgb,var(--pexalvo-accent) 8%,transparent)}
+#pexalvo-root .pexalvo-item-foot {
+    display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-start;
+    min-height:38px; margin:0; gap:0 14px;
+}
+#pexalvo-root .pexalvo-details-toggle,
+#pexalvo-root .pexalvo-item .pexalvo-item-foot > .psc-variation > summary {font-size:13px; font-weight:400}
+#pexalvo-root .pexalvo-details-toggle {min-width:0; max-width:100%; overflow-wrap:anywhere; text-align:start; min-height:35px; color:var(--psc-muted); padding:0; margin:0}
+#pexalvo-root .pexalvo-details-toggle span {
+    flex:none; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+    margin:-3px 3px 0; transform:rotate(45deg);
+}
+#pexalvo-root .pexalvo-details-toggle[aria-expanded=true] span {margin-top:3px;transform:rotate(225deg)}
+#pexalvo-root .pexalvo-product-details {overflow-wrap:anywhere}
+#pexalvo-root .pexalvo-product-details dl {grid-template-columns:fit-content(48%) minmax(0,1fr)}
+#pexalvo-root .pexalvo-line-total {font-size:14px; font-weight:400; text-align:end; max-width:48%; overflow-wrap:anywhere}
+#pexalvo-root .psc-offer:has(+ .pexalvo-cross-sells) {margin-bottom:6px}
+#pexalvo-root .psc-offer + .pexalvo-cross-sells {margin-top:0}
+#pexalvo-root .pexalvo-cross-sells {
+    position:relative; border:0; margin:4px 0 8px; padding:0;
+    gap:2px 8px; flex-wrap:wrap;
+}
+#pexalvo-root .pexalvo-cross-sells h3 {
+    font:inherit; color:inherit; font-size:15px; font-weight:650; letter-spacing:-.02em;
+    flex:1 1 120px; text-transform:none; padding:0; margin:0;
+}
+.pexalvo-arrows {display:flex; flex:none; margin-inline-start:auto}
+#pexalvo-root .pexalvo-arrows button {
+    display:grid; place-items:center; height:36px; width:36px; cursor:pointer; border:0;
+    padding:0; border-radius:7px; color:var(--psc-muted); background:none;
+}
+#pexalvo-root .pexalvo-arrows button:hover {color:var(--pexalvo-cross-dot-active)}
+/* Retain direct keyboard selection in addition to the two visible arrows. */
+.pexalvo-arrows + .pexalvo-cross-dots:not(:focus-within) {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+.pexalvo-arrows + .pexalvo-cross-dots:focus-within {flex-basis:100%; outline:1px solid var(--pexalvo-cross-border); border-radius:6px}
+#pexalvo-root .pexalvo-cross {grid-template-columns:min(16%,48px) minmax(0,1fr) fit-content(44%); gap:6px 10px}
+#pexalvo-root .pexalvo-cross-info {font-size:14px}
+#pexalvo-root .pexalvo-cross-info > a {font-weight:500}
+#pexalvo-root .pexalvo-cross-info strong {font-weight:650}
+#pexalvo-root .pexalvo-cross-image img {border:0; border-radius:7px}
+#pexalvo-root .pexalvo-cross > :is(button,.pexalvo-options) {
+    background:var(--pexalvo-bg); color:var(--psc-link); padding:6px 8px; font-size:13px;
+    border:1px solid color-mix(in srgb,var(--pexalvo-accent) 42%,var(--pexalvo-bg));
+    border-radius:7px;
+}
+/* Keep the same compact add action as the offer, with a larger hit area. */
+#pexalvo-root .pexalvo-cross > [data-pexalvo-add] {
+    display:inline-block; position:relative; min-height:32px; padding:5px 9px;
+    font:inherit; font-size:13px; font-weight:600; line-height:1.25;
+    border-color:color-mix(in srgb,var(--pexalvo-accent) 43%,var(--pexalvo-bg));
+}
+#pexalvo-root .pexalvo-cross > [data-pexalvo-add]::before {
+    content:"+"; margin-inline-end:5px; font-size:15px; font-weight:400;
+}
+#pexalvo-root .pexalvo-cross > [data-pexalvo-add]::after {content:""; position:absolute; inset:-5px 0}
+#pexalvo-root .pexalvo-cross > [data-pexalvo-add]:enabled:hover {border-color:currentColor}
+#pexalvo-root .pexalvo-cross-info strong:has(ins) {display:flex; gap:2px 6px; flex-wrap:wrap; align-items:baseline}
+#pexalvo-root .pexalvo-cross-info strong del {order:1; font-size:.88em; font-weight:400}
+#pexalvo-root .pexalvo-checkout-area {
+    position:static; margin:0; background:transparent; padding:14px 0 0;
+    border-top:1px solid var(--pexalvo-border);
+}
+#pexalvo-root .pexalvo-cross-sells + .pexalvo-checkout-area {padding-top:8px}
+#pexalvo-root .pexalvo-summary > div,.pexalvo-payment .pexalvo-total-row {
+    display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0;
+    line-height:1.35; overflow-wrap:anywhere;
+}
+#pexalvo-root .pexalvo-summary > div {padding:3px 0; font-size:13px}
+#pexalvo-root .pexalvo-summary strong {font-weight:500; text-align:end}
+#pexalvo-root .pexalvo-summary > .pexalvo-subtotal {padding-bottom:1px}
+#pexalvo-root .pexalvo-summary > .pexalvo-shipping-row {padding:5px 0 8px}
+#pexalvo-root .pexalvo-summary .psc-destination .psc-delivery > summary {min-height:34px; padding:2px 0 6px}
+#pexalvo-root .pexalvo-payment {
+    padding:0 var(--psc-gutter) max(2px,env(safe-area-inset-bottom));
+    flex:none; background:var(--pexalvo-bg);
+}
+#pexalvo-root .pexalvo-total-row {
+    border-top:1px solid var(--pexalvo-border); margin:0; padding:7px 0;
+    font-size:16px; font-weight:650; letter-spacing:-.02em;
+}
+#pexalvo-root .pexalvo-total-row strong {font-size:inherit; font-weight:inherit; text-align:end}
+#pexalvo-root .pexalvo-actions {margin:0}
+#pexalvo-root .pexalvo-actions a {
+    display:flex; align-items:center; justify-content:center; gap:12px; box-sizing:border-box;
+    line-height:1.25; text-align:center; margin:0; transform:none; font-weight:600;
+    overflow-wrap:anywhere; padding:5px 12px;
+}
+#pexalvo-root .pexalvo-checkout {background:var(--pexalvo-accent); color:var(--psc-on-accent); text-decoration:none; font-size:16px; border-radius:10px; min-height:50px}
+#pexalvo-root .pexalvo-view-cart {color:inherit; text-decoration:none; min-height:36px; font-size:14px}
+#pexalvo-root .pexalvo-drawer :focus-visible {outline:2px solid var(--pexalvo-text); outline-offset:2px}
+#pexalvo-root .pexalvo-drawer .pexalvo-view-cart:focus-visible {outline-offset:-2px}
+#pexalvo-root .pexalvo-drawer :is(.pexalvo-thumb a,.pexalvo-cross-image) {display:block; border-radius:7px}
+#pexalvo-root .pexalvo-drawer :is(.pexalvo-cross-info,.psc-offer) a:hover {text-decoration:underline; text-underline-offset:3px}
+#pexalvo-root .pexalvo-coupons span {
+    display:inline-flex; align-items:center; gap:6px; max-width:100%; box-sizing:border-box;
+    overflow-wrap:anywhere; font-size:14px; padding:2px 4px 2px 10px;
+}
+#pexalvo-root .pexalvo-coupons button {
+    flex:none; color:inherit; width:32px; height:32px; padding:0; font:20px/1 sans-serif;
+}
+#pexalvo-root .pexalvo-coupon-form input[type="text"]::placeholder {color:var(--psc-muted); opacity:1}
+#pexalvo-root .pexalvo-coupon-form button {height:auto; overflow-wrap:anywhere; padding-block:6px}
+
+#pexalvo-root .pexalvo-name:hover,#pexalvo-root .pexalvo-view-cart:hover {text-decoration:underline; text-underline-offset:3px}
+@container pexalvo-cart (max-width:423px) {
+    #pexalvo-root :is(.pexalvo-header,.pexalvo-inner) {--psc-gutter:16px; --psc-item-image:48px; --psc-item-title:13px; --psc-offer-inset:9px}
+    #pexalvo-root .pexalvo-header h2 {font-size:19px}
+    #pexalvo-root .pexalvo-item {gap:12px}
+    #pexalvo-root .pexalvo-item-head {gap:5px}
+    #pexalvo-root .pexalvo-item-foot {column-gap:10px}
+    #pexalvo-root .pexalvo-cross-sells h3 {font-size:14px}
+    #pexalvo-root .pexalvo-cross {gap:6px 8px; grid-template-columns:min(15%,44px) minmax(0,1fr) fit-content(44%)}
+    #pexalvo-root .pexalvo-cross-info {font-size:13px}
+    #pexalvo-root .pexalvo-total-row {font-size:15px}
+}
+#pexalvo-root .pexalvo-options-short {display:none}
+@container pexalvo-cart (max-width:366px) {
+    #pexalvo-root .pexalvo-coupon-form input[type="text"]::placeholder {font-size:min(1em,14px)}
+    .pexalvo-shipping-methods select {padding-left:8px; padding-right:32px}
+    #pexalvo-root .pexalvo-cross > [data-pexalvo-add]::before {content:none}
+    #pexalvo-root .pexalvo-options-short {display:inline}
+    #pexalvo-root .pexalvo-options-long {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+    #pexalvo-root :is(.pexalvo-header,.pexalvo-inner) {--psc-gutter:12px; --psc-item-image:42px; --psc-offer-inset:7px}
+    #pexalvo-root .pexalvo-header {gap:7px}
+    #pexalvo-root .pexalvo-item {gap:8px}
+    #pexalvo-root .pexalvo-item-head {gap:4px}
+    #pexalvo-root .pexalvo-item-foot {column-gap:5px}
+    #pexalvo-root .pexalvo-item-foot .psc-pencil {width:12px; height:12px}
+    #pexalvo-root .pexalvo-item-foot > .psc-variation > summary {gap:3px}
+    #pexalvo-root .pexalvo-item-controls {gap:3px}
+    #pexalvo-root .pexalvo-qty button {width:24px}
+    #pexalvo-root .pexalvo-remove {--psc-remove-width:28px}
+    #pexalvo-root .pexalvo-line-total {font-size:13px}
+    #pexalvo-root .pexalvo-total-row {padding:6px 0}
+}
+@container pexalvo-cart (max-width:316px) {
+    #pexalvo-root .pexalvo-item-foot {column-gap:4px}
+    #pexalvo-root .pexalvo-item-foot .psc-pencil {display:none}
+}
+@media(max-height:710px) {
+    #pexalvo-root .pexalvo-drawer {--psc-header:51px}
+    #pexalvo-root .pexalvo-flow {padding-top:16px}
+    #pexalvo-root .pexalvo-checkout-area {padding-top:10px}
+}
+@media(max-height:420px) {
+    #pexalvo-root .pexalvo-drawer {overflow-y:auto}
+    #pexalvo-root :is(.pexalvo-content,.pexalvo-inner,.pexalvo-flow,.pexalvo-items) {flex:none; overflow:visible}
 }
